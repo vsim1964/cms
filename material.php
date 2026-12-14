@@ -7,13 +7,16 @@ try {
     if (!$row) {
         not_found();
     }
+    $type = content_type_for_material((int)$row['id']);
+    $fields = public_field_values((int)$row['id']);
 } catch (Throwable $error) {
     unavailable($error);
 }
 page_start($row['title']);
 ?>
 <p><a href="<?= e(url()) ?>">Все материалы</a></p>
-<article class="panel article"><h1><?= e($row['title']) ?></h1><p class="muted"><time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time></p>
+<article class="panel article"><h1><?= e($row['title']) ?></h1><p class="muted"><?= e($type['label'] ?? '') ?> · <time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time></p>
 <?php if ($row['image_name']): ?><img class="article-image" src="<?= e(url('image.php?id='.$row['id'])) ?>" alt=""><?php endif; ?>
-<div class="article-body"><?= e($row['body']) ?></div></article>
+<?php render_public_fields($fields); ?>
+<?php if(trim($row['body'])!==''): ?><div class="article-body"><?= e($row['body']) ?></div><?php endif; ?></article>
 <?php page_end(); ?>

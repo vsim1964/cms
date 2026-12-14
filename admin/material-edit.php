@@ -15,6 +15,12 @@ try {
     }
     $data = $row ?: ['title'=>'','body'=>'','material_date'=>date('Y-m-d'),'status'=>'draft'];
     $oldImage = $row['image_name'] ?? null;
+    if (!$id && !isset($_GET['type'])) { redirect('admin/material-create.php'); }
+    $type = $id ? content_type_for_material($id) : content_type(material_id($_GET['type'] ?? ''));
+    if (!$type) { not_found(); }
+    $typeId = (int)$type['id'];
+    $definitions = content_fields($typeId);
+    $values = $id ? field_values($id) : [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
             $errors[] = 'Запрос слишком велик. Проверьте размер изображения и лимит post_max_size в PHP.';
@@ -27,13 +33,15 @@ try {
                 'status'=>post_string('status'),
             ];
             $errors = validate_material($data);
+            [$values,$fieldErrors] = submitted_fields($definitions,$_POST['custom'] ?? []);
+            $errors = array_merge($errors,$fieldErrors);
             if (!$errors) {
                 $newImage = null;
                 try {
                     $file = $_FILES['image'] ?? [];
                     $newImage = save_image(is_array($file) ? $file : []);
                     $image = $newImage ?? (post_string('remove_image') === '1' ? null : $oldImage);
-                    material_save($id, $data, $image, (int) $user['id']);
+                    save_typed_material($id, $data, $image, (int) $user['id'], $typeId, $values);
                     if ($oldImage !== $image) {
                         remove_image($oldImage);
                     }
@@ -55,12 +63,12 @@ page_start($id ? 'Редактирование материала' : 'Новый
 ?>
 <p><a href="<?= e(url('admin/materials.php')) ?>">Материалы</a> / <?= $id ? 'Редактирование' : 'Создание' ?></p>
 <section class="panel">
-<h1><?= $id ? 'Редактирование материала' : 'Новый материал' ?></h1>
+<h1><?= $id ? 'Редактирование материала' : 'Новый материал' ?></h1><p class="muted">Тип: <?= e($type['label']) ?><?php if(!$id): ?> · <a href="<?= e(url('admin/material-create.php')) ?>">Выбрать другой</a><?php endif; ?></p>
 <?php foreach ($errors as $error): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endforeach; ?>
 <form method="post" enctype="multipart/form-data">
 <?= csrf_field() ?>
 <label for="title">Заголовок</label><input id="title" name="title" required maxlength="255" value="<?= e($data['title']) ?>">
-<label for="body">Текст</label><textarea id="body" name="body" rows="14" required><?= e($data['body']) ?></textarea>
+<label for="body">Текст</label><textarea id="body" name="body" rows="10"><?= e($data['body']) ?></textarea>
 <small>Обычный текст; переносы строк сохраняются. Визуальный редактор пока не предусмотрен.</small>
 <div class="fields"><div><label for="material_date">Дата материала</label><input id="material_date" name="material_date" type="date" required value="<?= e($data['material_date']) ?>"></div>
 <div><label for="status">Статус</label><select id="status" name="status"><option value="draft" <?= $data['status']==='draft'?'selected':'' ?>>Черновик</option><option value="published" <?= $data['status']==='published'?'selected':'' ?>>Опубликован</option></select></div></div>
@@ -68,6 +76,7 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <?php if ($oldImage): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id)) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Удалить текущее изображение</label><?php endif; ?>
 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
 <small>JPEG, PNG, WebP, GIF; до 5 МБ, с учётом настроек PHP. Новое изображение заменяет прежнее.</small>
+<?php if($definitions): ?><h2 class="field-heading">Дополнительные поля</h2><?php foreach($definitions as $field){render_custom_field($field,(string)($values[$field['id']]??''));} ?><?php endif; ?>
 <div class="form-actions"><button>Сохранить</button><a href="<?= e(url('admin/materials.php')) ?>">Отмена</a></div>
 </form>
 </section>

@@ -6,6 +6,7 @@ require __DIR__ . '/../core/database.php';
 require __DIR__ . '/../modules/materials/model.php';
 require __DIR__ . '/../modules/materials/images.php';
 const CMS_ROOT = __DIR__ . '/..';
+require __DIR__ . '/../modules/types/model.php';
 
 function check(bool $condition, string $name): void
 {
@@ -33,8 +34,19 @@ check(material_id('-1') === 0 && material_id(['1']) === 0, 'invalid ids');
 $valid = ['title'=>'История','body'=>'Текст','material_date'=>'2026-12-14','status'=>'draft'];
 check(validate_material($valid) === [], 'valid material');
 check(count(validate_material(array_replace($valid, ['status'=>'other']))) === 1, 'invalid status');
-check(count(validate_material(array_replace($valid, ['body'=>' ']))) === 1, 'empty body');
+check(validate_material(array_replace($valid, ['body'=>''])) === [], 'optional body');
 check(count(validate_material(array_replace($valid, ['title'=>str_repeat('я',256)]))) === 1, 'long title');
 check(image_path('../secret.php') === null, 'reject unsafe image path');
 check(image_path(str_repeat('a',32).'.png') !== null, 'safe image path');
+check(valid_machine_name('book_1') && !valid_machine_name('Книга') && !valid_machine_name('1book'), 'machine names');
+check(parse_field_options("История\nФилософия\nИстория")===['История','Философия'], 'select options');
+$f=['id'=>1,'label'=>'Год','field_type'=>'integer','required_flag'=>1,'options_json'=>'[]'];
+check(valid_field_value($f,'-123')&&!valid_field_value($f,'1.5')&&!valid_field_value($f,''),'integer validation');
+check(valid_field_value(array_replace($f,['field_type'=>'decimal']),'12.25'),'decimal validation');
+check(!valid_field_value(array_replace($f,['field_type'=>'url']),'javascript:alert(1)'),'reject unsafe URL');
+check(valid_field_value(array_replace($f,['field_type'=>'url']),'https://example.com'),'valid URL');
+check(valid_field_value(array_replace($f,['field_type'=>'boolean']),'0'),'boolean false is a value');
+check(!valid_field_value(array_replace($f,['field_type'=>'select','options_json'=>'["A","B"]']),'C'),'reject unknown option');
+[$values,$errors]=submitted_fields([$f],[1=>'2000',2=>'ignore']);
+check($values===[1=>'2000']&&$errors===[],'only defined fields');
 echo "All unit checks passed.\n";

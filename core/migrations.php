@@ -1,41 +1,51 @@
 <?php
 declare(strict_types=1);
-
 function schema_version(PDO $pdo): int
 {
     return (int) $pdo->query('SELECT COALESCE(MAX(version), 0) FROM cms_schema_migrations')->fetchColumn();
 }
-
+function apply_sql_file(PDO $pdo, string $file): void
+{
+    $sql = file_get_contents(CMS_ROOT . '/database/migrations/' . $file);
+    if ($sql === false) { throw new RuntimeException('Файл миграции не найден.'); }
+    foreach (explode(';',$sql) as $statement) {
+        if (trim($statement)!=='') { $pdo->exec(trim($statement)); }
+    }
+}
+function seed_content_types(PDO $pdo): void
+{
+    $pdo->prepare('INSERT INTO cms_content_types(machine_name,label,description) VALUES(?,?,?) ON DUPLICATE KEY UPDATE machine_name=VALUES(machine_name)')->execute(['material','Материал','Базовый тип для обычных публикаций.']);
+    $pdo->exec("INSERT INTO cms_material_type_map(material_id,type_id) SELECT m.id,t.id FROM cms_materials m CROSS JOIN cms_content_types t LEFT JOIN cms_material_type_map mt ON mt.material_id=m.id WHERE t.machine_name='material' AND mt.material_id IS NULL");
+}
 function update_schema(PDO $pdo): void
 {
-    // MySQL DDL commits implicitly. A named lock serializes schema upgrades;
-    // the CREATE IF NOT EXISTS statement allows retry after an interrupted upgrade.
     $lock = 'cms_schema_' . substr(hash('sha256', (string) $pdo->query('SELECT DATABASE()')->fetchColumn()), 0, 40);
-    $stmt = $pdo->prepare('SELECT GET_LOCK(?, 10)');
+    $stmt=$pdo->prepare('SELECT GET_LOCK(?,10)');
     $stmt->execute([$lock]);
-    if ((int) $stmt->fetchColumn() !== 1) {
-        throw new RuntimeException('Не удалось заблокировать обновление схемы.');
-    }
-    try {
-        $version = schema_version($pdo);
-        if ($version > CMS_SCHEMA_VERSION || $version < 1) {
-            throw new RuntimeException('Неподдерживаемая версия схемы.');
+    if ((int)$stmt->fetchColumn()!==1){throw new RuntimeException('Не удалось заблокировать обновление схемы.');}
+    try{
+        $version=schema_version($pdo);
+        if($version>CMS_SCHEMA_VERSION||$version<1){throw new RuntimeException('Неподдерживаемая версия схемы.');}
+        if($version===1){
+            apply_sql_file($pdo,'002_materials.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(2)');
+            $version=2;
         }
-        if ($version === 1) {
-            $sql = file_get_contents(CMS_ROOT . '/database/migrations/002_materials.sql');
-            if ($sql === false) {
-                throw new RuntimeException('Файл миграции не найден.');
-            }
-            $pdo->exec($sql);
-            $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (2)');
+        if($version===2){
+            apply_sql_file($pdo,'003_content_types.sql');
+            $pdo->beginTransaction();
+            try{
+                seed_content_types($pdo);
+                $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(3)');
+                $pdo->commit();
+            }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
         }
-    } finally {
-        $stmt = $pdo->prepare('SELECT RELEASE_LOCK(?)');
+    }finally{
+        $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');
         $stmt->execute([$lock]);
     }
 }
-
 function materials_ready(): bool
 {
-    return schema_version(database()) === CMS_SCHEMA_VERSION;
+    return schema_version(database())===CMS_SCHEMA_VERSION;
 }

@@ -24,8 +24,8 @@ function validate_material(array $data): array
     if ($data['title'] === '' || preg_match('/\A.{1,255}\z/us', $data['title']) !== 1) {
         $errors[] = 'Заголовок обязателен и не должен превышать 255 символов.';
     }
-    if (trim($data['body']) === '' || strlen($data['body']) > 1000000 || preg_match('//u', $data['body']) !== 1) {
-        $errors[] = 'Введите текст материала (не более 1 МБ).';
+    if (strlen($data['body']) > 1000000 || preg_match('//u', $data['body']) !== 1) {
+        $errors[] = 'Текст материала должен быть корректным и не превышать 1 МБ.';
     }
     if (!valid_material_date($data['material_date'])) {
         $errors[] = 'Введите корректную дату.';
@@ -43,16 +43,16 @@ function material_find(int $id, bool $publishedOnly = false): ?array
     return $stmt->fetch() ?: null;
 }
 
-function material_list(bool $publishedOnly = false, int $page = 1, string $filter = ''): array
+function material_list(bool $publishedOnly = false, int $page = 1, string $filter = '', int $typeId = 0): array
 {
-    $where = $publishedOnly ? " WHERE status = 'published'" : '';
-    if (!$publishedOnly && in_array($filter, ['draft', 'published'], true)) {
-        $where = ' WHERE status = :status';
-    }
-    $stmt = database()->prepare('SELECT id,title,material_date,status,image_name,LEFT(body, 360) AS excerpt FROM cms_materials' . $where . ' ORDER BY material_date DESC,id DESC LIMIT 21 OFFSET :offset');
-    if (!$publishedOnly && in_array($filter, ['draft', 'published'], true)) {
-        $stmt->bindValue(':status', $filter);
-    }
+    $conditions=[];
+    if($publishedOnly){$conditions[]="m.status = 'published'";}
+    elseif(in_array($filter,['draft','published'],true)){$conditions[]='m.status = :status';}
+    if($typeId){$conditions[]='t.id = :type';}
+    $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
+    $stmt=database()->prepare('SELECT m.id,m.title,m.material_date,m.status,m.image_name,LEFT(m.body,360) AS excerpt,t.label AS type_label,t.id AS type_id FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types t ON t.id=mt.type_id'.$where.' ORDER BY m.material_date DESC,m.id DESC LIMIT 21 OFFSET :offset');
+    if(!$publishedOnly&&in_array($filter,['draft','published'],true)){$stmt->bindValue(':status',$filter);}
+    if($typeId){$stmt->bindValue(':type',$typeId,PDO::PARAM_INT);}
     $stmt->bindValue(':offset', (max(1, min($page, 100000)) - 1) * 20, PDO::PARAM_INT);
     $stmt->execute();
     return $stmt->fetchAll();
