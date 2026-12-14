@@ -1,0 +1,7 @@
+/config/local.php
+/config/local.php.*
+/config/.install.lock
+/uploads/*
+!/uploads/.htaccess
+/.idea/
+/.vscode/

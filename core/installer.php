@@ -1,0 +1,104 @@
+<?php
+declare(strict_types=1);
+
+function install_cms(array $db, string $site, string $username, string $password): void
+{
+    if (strlen($site) < 1 || strlen($site) > 255) {
+        throw new InvalidArgumentException('Введите название сайта (до 255 байт).');
+    }
+    if (!preg_match('/\A[A-Za-z0-9_.-]{3,64}\z/D', $username)) {
+        throw new InvalidArgumentException('Имя администратора: от 3 до 64 латинских букв, цифр, точек, дефисов или подчёркиваний.');
+    }
+    if (strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0")) {
+        throw new InvalidArgumentException('Пароль администратора должен содержать от 12 до 72 байт.');
+    }
+    if (!valid_database_name($db['name'])) {
+        throw new InvalidArgumentException('Имя базы: от 1 до 64 латинских букв, цифр или подчёркиваний.');
+    }
+    $lock = @fopen(CMS_ROOT . '/config/.install.lock', 'c');
+    if (!$lock) {
+        throw new RuntimeException('Нет прав на запись в папку config.');
+    }
+    $pdo = null;
+    $created = [];
+    $temporary = null;
+    try {
+        if (!flock($lock, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException('Установка уже выполняется. Повторите попытку позже.');
+        }
+        clearstatcache(true, CMS_CONFIG);
+        if (installed()) {
+            throw new RuntimeException('CMS уже установлена.');
+        }
+
+        try {
+            $pdo = connect_database($db);
+        } catch (PDOException $error) {
+            if ((int) ($error->errorInfo[1] ?? 0) !== 1049) {
+                throw $error;
+            }
+            $server = connect_database($db, false);
+            $server->exec('CREATE DATABASE IF NOT EXISTS `' . $db['name'] . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+            $pdo = connect_database($db);
+        }
+
+        $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($tables as $table) {
+            if (str_starts_with(strtolower($table), 'cms_')) {
+                throw new RuntimeException('В базе уже есть таблицы CMS. Выберите новую базу данных. Существующие таблицы не изменены.');
+            }
+        }
+
+        $sql = file_get_contents(CMS_ROOT . '/database/migrations/001_initial.sql');
+        if ($sql === false) {
+            throw new RuntimeException('Не найден файл начальной схемы.');
+        }
+        foreach (explode(';', $sql) as $statement) {
+            $statement = trim($statement);
+            if ($statement === '') {
+                continue;
+            }
+            if (!preg_match('/\ACREATE TABLE (cms_[a-z_]+)\s*\(/i', $statement, $match)) {
+                throw new RuntimeException('Некорректная начальная миграция.');
+            }
+            $pdo->exec($statement);
+            $created[] = $match[1];
+        }
+        $pdo->beginTransaction();
+        $pdo->prepare('INSERT INTO cms_settings (name, value) VALUES (?, ?)')->execute(['site_name', $site]);
+        $pdo->prepare('INSERT INTO cms_users (username, password_hash, role) VALUES (?, ?, ?)')->execute([$username, password_hash($password, PASSWORD_DEFAULT), 'administrator']);
+        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1)');
+        $pdo->commit();
+
+        $data = "<?php\ndeclare(strict_types=1);\nreturn " . var_export(['database' => $db], true) . ";\n";
+        $temporary = CMS_CONFIG . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        if (file_put_contents($temporary, $data, LOCK_EX) !== strlen($data)) {
+            throw new RuntimeException('Не удалось записать локальную конфигурацию.');
+        }
+        @chmod($temporary, 0600);
+        if (!rename($temporary, CMS_CONFIG)) {
+            throw new RuntimeException('Не удалось сохранить локальную конфигурацию.');
+        }
+        $temporary = null;
+    } catch (Throwable $error) {
+        if ($pdo) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            foreach (array_reverse($created) as $table) {
+                try {
+                    $pdo->exec('DROP TABLE `' . $table . '`');
+                } catch (Throwable $cleanupError) {
+                    error_log('CMS installation cleanup: ' . get_class($cleanupError));
+                }
+            }
+        }
+        throw $error;
+    } finally {
+        if ($temporary !== null && is_file($temporary)) {
+            @unlink($temporary);
+        }
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
