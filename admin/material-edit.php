@@ -1,0 +1,74 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/../core/bootstrap.php';
+require_installation();
+$errors = [];
+try {
+    $user = require_admin();
+    if (!materials_ready()) {
+        redirect('admin/');
+    }
+    $id = material_id($_GET['id'] ?? '0');
+    $row = $id ? material_find($id) : null;
+    if (isset($_GET['id']) && !$row) {
+        not_found();
+    }
+    $data = $row ?: ['title'=>'','body'=>'','material_date'=>date('Y-m-d'),'status'=>'draft'];
+    $oldImage = $row['image_name'] ?? null;
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            $errors[] = 'Запрос слишком велик. Проверьте размер изображения и лимит post_max_size в PHP.';
+        } else {
+            verify_csrf();
+            $data = [
+                'title'=>trim(post_string('title')),
+                'body'=>post_string('body'),
+                'material_date'=>post_string('material_date'),
+                'status'=>post_string('status'),
+            ];
+            $errors = validate_material($data);
+            if (!$errors) {
+                $newImage = null;
+                try {
+                    $file = $_FILES['image'] ?? [];
+                    $newImage = save_image(is_array($file) ? $file : []);
+                    $image = $newImage ?? (post_string('remove_image') === '1' ? null : $oldImage);
+                    material_save($id, $data, $image, (int) $user['id']);
+                    if ($oldImage !== $image) {
+                        remove_image($oldImage);
+                    }
+                    redirect('admin/materials.php?saved=1');
+                } catch (InvalidArgumentException $error) {
+                    remove_image($newImage);
+                    $errors[] = $error->getMessage();
+                } catch (Throwable $error) {
+                    remove_image($newImage);
+                    throw $error;
+                }
+            }
+        }
+    }
+} catch (Throwable $error) {
+    unavailable($error);
+}
+page_start($id ? 'Редактирование материала' : 'Новый материал', true);
+?>
+<p><a href="<?= e(url('admin/materials.php')) ?>">Материалы</a> / <?= $id ? 'Редактирование' : 'Создание' ?></p>
+<section class="panel">
+<h1><?= $id ? 'Редактирование материала' : 'Новый материал' ?></h1>
+<?php foreach ($errors as $error): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endforeach; ?>
+<form method="post" enctype="multipart/form-data">
+<?= csrf_field() ?>
+<label for="title">Заголовок</label><input id="title" name="title" required maxlength="255" value="<?= e($data['title']) ?>">
+<label for="body">Текст</label><textarea id="body" name="body" rows="14" required><?= e($data['body']) ?></textarea>
+<small>Обычный текст; переносы строк сохраняются. Визуальный редактор пока не предусмотрен.</small>
+<div class="fields"><div><label for="material_date">Дата материала</label><input id="material_date" name="material_date" type="date" required value="<?= e($data['material_date']) ?>"></div>
+<div><label for="status">Статус</label><select id="status" name="status"><option value="draft" <?= $data['status']==='draft'?'selected':'' ?>>Черновик</option><option value="published" <?= $data['status']==='published'?'selected':'' ?>>Опубликован</option></select></div></div>
+<label for="image">Изображение</label>
+<?php if ($oldImage): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id)) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Удалить текущее изображение</label><?php endif; ?>
+<input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+<small>JPEG, PNG, WebP, GIF; до 5 МБ, с учётом настроек PHP. Новое изображение заменяет прежнее.</small>
+<div class="form-actions"><button>Сохранить</button><a href="<?= e(url('admin/materials.php')) ?>">Отмена</a></div>
+</form>
+</section>
+<?php page_end(); ?>

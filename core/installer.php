@@ -53,12 +53,17 @@ function install_cms(array $db, string $site, string $username, string $password
         if ($sql === false) {
             throw new RuntimeException('Не найден файл начальной схемы.');
         }
+        $second = file_get_contents(CMS_ROOT . '/database/migrations/002_materials.sql');
+        if ($second === false) {
+            throw new RuntimeException('Не найден файл схемы материалов.');
+        }
+        $sql .= "\n" . $second;
         foreach (explode(';', $sql) as $statement) {
             $statement = trim($statement);
             if ($statement === '') {
                 continue;
             }
-            if (!preg_match('/\ACREATE TABLE (cms_[a-z_]+)\s*\(/i', $statement, $match)) {
+            if (!preg_match('/\ACREATE TABLE (?:IF NOT EXISTS )?(cms_[a-z_]+)\s*\(/i', $statement, $match)) {
                 throw new RuntimeException('Некорректная начальная миграция.');
             }
             $pdo->exec($statement);
@@ -67,7 +72,7 @@ function install_cms(array $db, string $site, string $username, string $password
         $pdo->beginTransaction();
         $pdo->prepare('INSERT INTO cms_settings (name, value) VALUES (?, ?)')->execute(['site_name', $site]);
         $pdo->prepare('INSERT INTO cms_users (username, password_hash, role) VALUES (?, ?, ?)')->execute([$username, password_hash($password, PASSWORD_DEFAULT), 'administrator']);
-        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1)');
+        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2)');
         $pdo->commit();
 
         $data = "<?php\ndeclare(strict_types=1);\nreturn " . var_export(['database' => $db], true) . ";\n";

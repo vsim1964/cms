@@ -1,0 +1,19 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/core/bootstrap.php';
+require_installation();
+try {
+    $row = materials_ready() ? material_find(material_id($_GET['id'] ?? ''), true) : null;
+    if (!$row) {
+        not_found();
+    }
+} catch (Throwable $error) {
+    unavailable($error);
+}
+page_start($row['title']);
+?>
+<p><a href="<?= e(url()) ?>">Все материалы</a></p>
+<article class="panel article"><h1><?= e($row['title']) ?></h1><p class="muted"><time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time></p>
+<?php if ($row['image_name']): ?><img class="article-image" src="<?= e(url('image.php?id='.$row['id'])) ?>" alt=""><?php endif; ?>
+<div class="article-body"><?= e($row['body']) ?></div></article>
+<?php page_end(); ?>
