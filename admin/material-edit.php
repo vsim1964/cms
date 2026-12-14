@@ -21,6 +21,8 @@ try {
     $typeId = (int)$type['id'];
     $definitions = content_fields($typeId);
     $values = $id ? field_values($id) : [];
+    $groups = taxonomy_groups($typeId);
+    $selectedTerms = $id ? material_term_ids($id) : [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
             $errors[] = 'Запрос слишком велик. Проверьте размер изображения и лимит post_max_size в PHP.';
@@ -35,13 +37,19 @@ try {
             $errors = validate_material($data);
             [$values,$fieldErrors] = submitted_fields($definitions,$_POST['custom'] ?? []);
             $errors = array_merge($errors,$fieldErrors);
+            if(post_string('form_complete')!=='1'){
+                $errors[]='Форма передана не полностью. Проверьте лимит max_input_vars в PHP.';
+            }else{
+                try{$selectedTerms=validated_term_ids($groups,$_POST['terms']??[]);}
+                catch(InvalidArgumentException $error){$errors[]=$error->getMessage();}
+            }
             if (!$errors) {
                 $newImage = null;
                 try {
                     $file = $_FILES['image'] ?? [];
                     $newImage = save_image(is_array($file) ? $file : []);
                     $image = $newImage ?? (post_string('remove_image') === '1' ? null : $oldImage);
-                    save_typed_material($id, $data, $image, (int) $user['id'], $typeId, $values);
+                    save_typed_material($id, $data, $image, (int) $user['id'], $typeId, $values, $selectedTerms);
                     if ($oldImage !== $image) {
                         remove_image($oldImage);
                     }
@@ -77,6 +85,8 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
 <small>JPEG, PNG, WebP, GIF; до 5 МБ, с учётом настроек PHP. Новое изображение заменяет прежнее.</small>
 <?php if($definitions): ?><h2 class="field-heading">Дополнительные поля</h2><?php foreach($definitions as $field){render_custom_field($field,(string)($values[$field['id']]??''));} ?><?php endif; ?>
+<?php render_taxonomy_fields($groups,$selectedTerms); ?>
+<input type="hidden" name="form_complete" value="1">
 <div class="form-actions"><button>Сохранить</button><a href="<?= e(url('admin/materials.php')) ?>">Отмена</a></div>
 </form>
 </section>

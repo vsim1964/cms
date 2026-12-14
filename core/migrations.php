@@ -39,6 +39,11 @@ function update_schema(PDO $pdo): void
                 $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(3)');
                 $pdo->commit();
             }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+            $version=3;
+        }
+        if($version===3){
+            apply_sql_file($pdo,'004_taxonomy.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(4)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

@@ -9,6 +9,7 @@ try {
     }
     $type = content_type_for_material((int)$row['id']);
     $fields = public_field_values((int)$row['id']);
+    $terms = material_terms((int)$row['id']);
 } catch (Throwable $error) {
     unavailable($error);
 }
@@ -18,5 +19,6 @@ page_start($row['title']);
 <article class="panel article"><h1><?= e($row['title']) ?></h1><p class="muted"><?= e($type['label'] ?? '') ?> · <time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time></p>
 <?php if ($row['image_name']): ?><img class="article-image" src="<?= e(url('image.php?id='.$row['id'])) ?>" alt=""><?php endif; ?>
 <?php render_public_fields($fields); ?>
-<?php if(trim($row['body'])!==''): ?><div class="article-body"><?= e($row['body']) ?></div><?php endif; ?></article>
+<?php if(trim($row['body'])!==''): ?><div class="article-body"><?= e($row['body']) ?></div><?php endif; ?>
+<?php render_material_terms($terms); ?></article>
 <?php page_end(); ?>

@@ -8,7 +8,9 @@ try{
  $typeId=material_id($_GET['type']??'');$type=content_type($typeId);if(!$type){not_found();}
  $id=material_id($_GET['id']??'');$field=$id?content_field($typeId,$id):null;if(isset($_GET['id'])&&!$field){not_found();}
  $kinds=field_types();
- $data=$field??['machine_name'=>'','label'=>'','field_type'=>'text','required_flag'=>0,'public_flag'=>1,'weight'=>0,'options_json'=>'[]','help_text'=>''];
+ $nextWeight=0;foreach(content_fields($typeId) as $existing){$nextWeight=max($nextWeight,(int)$existing['weight']);}
+ $nextWeight=min(10000,$nextWeight+10);
+ $data=$field??['machine_name'=>'','label'=>'','field_type'=>'text','required_flag'=>0,'public_flag'=>1,'weight'=>$nextWeight,'options_json'=>'[]','help_text'=>''];
  $optionsText=implode("\n",field_options($data));
  if($_SERVER['REQUEST_METHOD']==='POST'){
   verify_csrf();
@@ -35,6 +37,6 @@ page_start('Настройка поля',true);
 <?php if(!$id||$data['field_type']==='select'): ?><label for="options">Варианты списка (только для вида «Список значений»)</label><textarea id="options" name="options" rows="4" <?= $id?'readonly':'' ?>><?= e($optionsText) ?></textarea><small>Один вариант на строку. Вид поля, системное имя и варианты списка после создания пока неизменяемы.</small><?php endif; ?>
 <label class="checkbox-label"><input type="checkbox" name="required_flag" value="1" <?= $data['required_flag']?'checked':'' ?>> Обязательное поле</label>
 <label class="checkbox-label"><input type="checkbox" name="public_flag" value="1" <?= $data['public_flag']?'checked':'' ?>> Показывать на публичной странице</label>
-<label for="weight">Порядок (меньшее число — выше)</label><input id="weight" name="weight" type="number" min="-10000" max="10000" required value="<?= e($data['weight']) ?>">
+<label for="weight">Порядок (меньшее число — выше)</label><input id="weight" name="weight" type="number" min="-10000" max="10000" required value="<?= e($data['weight']) ?>"><small>Для нового поля автоматически предлагается следующий номер с шагом 10. Можно изменить.</small>
 <label for="help_text">Подсказка при заполнении</label><textarea id="help_text" name="help_text" rows="3"><?= e($data['help_text']) ?></textarea>
 <div class="form-actions"><button>Сохранить</button><a href="<?= e(url('admin/type-fields.php?id='.$typeId)) ?>">Отмена</a></div></form></section><?php page_end(); ?>

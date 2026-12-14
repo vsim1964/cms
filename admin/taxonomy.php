@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../core/bootstrap.php';
+require_installation();
+try{
+ require_admin();if(!materials_ready()){redirect('admin/');}
+ $rows=vocabularies();
+}catch(Throwable $error){unavailable($error);}
+page_start('Таксономия',true);
+?>
+<div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a> / Структура</p><h1>Таксономия</h1></div><a class="button" href="<?= e(url('admin/vocabulary-edit.php')) ?>">Создать словарь</a></div>
+<p>Словари объединяют термины, которыми можно классифицировать материалы. Один словарь можно подключить к нескольким типам.</p>
+<?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
+<section class="panel"><?php if(!$rows): ?><p>Словарей пока нет.</p><?php else: ?>
+<div class="table-wrap"><table><thead><tr><th>Словарь</th><th>Системное имя</th><th>Описание</th><th>Действия</th></tr></thead><tbody>
+<?php foreach($rows as $row): ?><tr><td><?= e($row['label']) ?></td><td><code><?= e($row['machine_name']) ?></code></td><td><?= e($row['description']) ?></td><td class="actions"><a href="<?= e(url('admin/terms.php?vocab='.$row['id'])) ?>">Термины</a><a href="<?= e(url('admin/vocabulary-edit.php?id='.$row['id'])) ?>">Изменить</a><a class="danger-link" href="<?= e(url('admin/taxonomy-delete.php?vocab='.$row['id'])) ?>">Удалить</a></td></tr><?php endforeach; ?>
+</tbody></table></div><?php endif; ?></section>
+<?php page_end(); ?>

@@ -7,6 +7,7 @@ require __DIR__ . '/../modules/materials/model.php';
 require __DIR__ . '/../modules/materials/images.php';
 const CMS_ROOT = __DIR__ . '/..';
 require __DIR__ . '/../modules/types/model.php';
+require __DIR__ . '/../modules/taxonomy/model.php';
 
 function check(bool $condition, string $name): void
 {
@@ -49,4 +50,13 @@ check(valid_field_value(array_replace($f,['field_type'=>'boolean']),'0'),'boolea
 check(!valid_field_value(array_replace($f,['field_type'=>'select','options_json'=>'["A","B"]']),'C'),'reject unknown option');
 [$values,$errors]=submitted_fields([$f],[1=>'2000',2=>'ignore']);
 check($values===[1=>'2000']&&$errors===[],'only defined fields');
+$terms=[['id'=>1,'parent_id'=>null,'label'=>'A'],['id'=>2,'parent_id'=>1,'label'=>'B'],['id'=>3,'parent_id'=>null,'label'=>'C'],['id'=>4,'parent_id'=>2,'label'=>'D']];
+$tree=taxonomy_tree($terms);
+check(array_column($tree,'id')===[1,2,4,3],'taxonomy tree order');
+check(array_column($tree,'depth')===[0,1,2,0],'taxonomy depth');
+check(valid_term_parent($terms,1,0)&&valid_term_parent($terms,2,3),'valid parents');
+check(!valid_term_parent($terms,1,4)&&!valid_term_parent($terms,2,2)&&!valid_term_parent($terms,2,999),'reject cycles and unknown parents');
+check(validated_term_ids([['terms'=>$tree]],['2','2','4'])===[2,4],'taxonomy multi selection deduplicated');
+check(validated_term_ids([],[])===[],'taxonomy empty selection');
+try{validated_term_ids([['terms'=>$tree]],['999']);check(false,'reject unrelated term');}catch(InvalidArgumentException $e){check(true,'reject unrelated term');}
 echo "All unit checks passed.\n";

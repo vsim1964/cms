@@ -9,6 +9,7 @@ try{
 page_start('Поля типа',true);
 ?>
 <div class="admin-header"><div><p><a href="<?= e(url('admin/types.php')) ?>">Типы материалов</a></p><h1>Поля: <?= e($type['label']) ?></h1></div><a class="button" href="<?= e(url('admin/field-edit.php?type='.$id)) ?>">Добавить поле</a></div>
+<p><a href="<?= e(url('admin/type-taxonomy.php?id='.$id)) ?>">Настроить словари этого типа</a></p>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
 <section class="panel"><h2>Основные поля</h2><p>Заголовок, текст, дата, изображение и статус. Заголовок и дата обязательны; текст можно оставить пустым. Основные поля пока общие для всех типов.</p></section>
 <section class="panel"><h2>Дополнительные поля</h2>

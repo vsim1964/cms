@@ -118,7 +118,7 @@ function submitted_fields(array $fields, mixed $raw): array
     return [$values,$errors];
 }
 
-function save_typed_material(int $id, array $data, ?string $image, int $author, int $typeId, array $values): int
+function save_typed_material(int $id, array $data, ?string $image, int $author, int $typeId, array $values, array $termIds): int
 {
     $pdo=database();
     $pdo->beginTransaction();
@@ -143,6 +143,7 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
         foreach ($checked as $fieldId=>$value) {
             if ($value!=='') { $insert->execute([$saved,$fieldId,$value]); }
         }
+        save_material_terms($pdo,$saved,$typeId,$termIds);
         $pdo->commit();
         return $saved;
     } catch (Throwable $error) {
