@@ -15,7 +15,7 @@ function page_start(string $title, bool $admin = false): void
 <header class="topbar">
     <div class="wrap topbar-inner">
         <a class="brand" href="<?= e(url()) ?>">CMS <span><?= e(CMS_VERSION) ?></span></a>
-        <nav><a href="<?= e(url()) ?>">Сайт</a><a href="<?= e(url('taxonomy.php')) ?>">Рубрики</a><a href="<?= e(url('admin/')) ?>">Управление</a><?php if($admin): ?><a href="<?= e(url('admin/materials.php')) ?>">Материалы</a><a href="<?= e(url('admin/types.php')) ?>">Структура</a><a href="<?= e(url('admin/taxonomy.php')) ?>">Таксономия</a><?php endif; ?></nav>
+        <nav><a href="<?= e(url()) ?>">Сайт</a><a href="<?= e(url('taxonomy.php')) ?>">Рубрики</a><a href="<?= e(url('views.php')) ?>">Представления</a><a href="<?= e(url('admin/')) ?>">Управление</a><?php if($admin): ?><a href="<?= e(url('admin/materials.php')) ?>">Материалы</a><a href="<?= e(url('admin/types.php')) ?>">Структура</a><a href="<?= e(url('admin/taxonomy.php')) ?>">Таксономия</a><a href="<?= e(url('admin/views.php')) ?>">Views</a><?php endif; ?></nav>
     </div>
 </header>
 <main class="wrap <?= $admin ? 'admin' : '' ?>">

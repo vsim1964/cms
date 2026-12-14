@@ -8,6 +8,7 @@ require __DIR__ . '/../modules/materials/images.php';
 const CMS_ROOT = __DIR__ . '/..';
 require __DIR__ . '/../modules/types/model.php';
 require __DIR__ . '/../modules/taxonomy/model.php';
+require __DIR__ . '/../modules/views/model.php';
 
 function check(bool $condition, string $name): void
 {
@@ -59,4 +60,15 @@ check(!valid_term_parent($terms,1,4)&&!valid_term_parent($terms,2,2)&&!valid_ter
 check(validated_term_ids([['terms'=>$tree]],['2','2','4'])===[2,4],'taxonomy multi selection deduplicated');
 check(validated_term_ids([],[])===[],'taxonomy empty selection');
 try{validated_term_ids([['terms'=>$tree]],['999']);check(false,'reject unrelated term');}catch(InvalidArgumentException $e){check(true,'reject unrelated term');}
+$catalog=['title'=>['label'=>'Title','kind'=>'text','expr'=>'m.title'],'date'=>['label'=>'Date','kind'=>'date','expr'=>'m.material_date'],'body'=>['label'=>'Body','kind'=>'textarea','expr'=>'m.body'],'f_1'=>['label'=>'Year','kind'=>'integer','expr'=>'fv.field_value'],'v_2'=>['label'=>'Country','kind'=>'term','vocab'=>2,'options'=>[['value'=>'7','label'=>'Russia']]]];
+$vc=view_default_config();$vc['types']=[1];$vc['sort']='f_1';$vc['direction']='asc';$vc['conditions']=[['field'=>'f_1','op'=>'gte','value'=>'10'],['field'=>'v_2','op'=>'eq','value'=>'7']];$vc['filters']=['title'];$vc['page_size']=2;
+$vc=view_normalize_config($vc,$catalog,[['id'=>1]]);
+$active=view_public_filters($vc,$catalog,['filter'=>['title'=>'x%_','secret'=>'x']]);
+check($active===['title'=>'x%_'],'allowed public filters only');
+[$sql,$params]=view_query_plan($vc,$catalog,$active,2);
+check(str_contains($sql,"m.status='published'")&&str_contains($sql,'CAST(fv.field_value AS DECIMAL(23,8))')&&str_contains($sql,'EXISTS')&&str_contains($sql,'LIMIT 3 OFFSET 2'),'view query structure');
+check($params===[1,'10',7,'x%_'],'view query bound values');
+check(!str_contains($sql,'x%_'),'view query no interpolated user values');
+try{view_normalize_config(array_replace($vc,['columns'=>['private_field']]),$catalog,[['id'=>1]]);check(false,'reject unavailable field');}catch(InvalidArgumentException $e){check(true,'reject unavailable field');}
+try{view_public_filters(array_replace($vc,['filters'=>['v_2']]),$catalog,['filter'=>['v_2'=>'999']]);check(false,'reject unknown term filter');}catch(InvalidArgumentException $e){check(true,'reject unknown term filter');}
 echo "All unit checks passed.\n";

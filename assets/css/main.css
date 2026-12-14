@@ -84,3 +84,16 @@ th{font-size:14px;color:#53687e;background:#f4f6f8}
 .term-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
 .term-chip{display:inline-block;border-radius:6px;padding:4px 10px;background:#e5eef7;text-decoration:none}
 .taxonomy-tree{list-style:none;padding-left:0}.taxonomy-tree li{padding:5px 0}
+
+.view-condition{display:grid;grid-template-columns:2fr 1fr 2fr;gap:12px;border-bottom:1px solid #dce2e8;padding:10px 0}
+.view-condition label,.view-settings-grid label,.view-filters label{display:block;min-width:0}
+.view-condition select,.view-condition input,.view-settings-grid select,.view-settings-grid input,.view-filters select,.view-filters input{width:100%;margin-top:4px}
+.view-settings-grid,.view-filters,.view-filter-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.view-weight{max-width:105px;margin:0}
+.view-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.view-cards .panel{margin:0;min-width:0}
+.view-image{display:block;max-width:100%;max-height:220px;object-fit:contain;border-radius:6px}
+.view-cell{white-space:pre-wrap;overflow-wrap:anywhere}
+.view-item .view-cell{margin:8px 0}
+.topbar nav{flex-wrap:wrap}
+@media(max-width:680px){.view-condition,.view-settings-grid,.view-filters,.view-filter-options{grid-template-columns:1fr}}
