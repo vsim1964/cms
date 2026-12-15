@@ -25,6 +25,21 @@ function content_type_for_material(int $id): ?array
     return $stmt->fetch() ?: null;
 }
 
+// Display options are independent of storage and validation of the standard fields.
+function type_metadata_options(array $settings,int $typeId): array
+{
+    return [
+        'show_type'=>($settings['type_metadata_'.$typeId.'_type']??'0')==='1',
+        'show_date'=>($settings['type_metadata_'.$typeId.'_date']??'0')==='1',
+    ];
+}
+
+function type_metadata_save(PDO $pdo,int $typeId,bool $showType,bool $showDate): void
+{
+    theme_setting_set($pdo,'type_metadata_'.$typeId.'_type',$showType?'1':'0');
+    theme_setting_set($pdo,'type_metadata_'.$typeId.'_date',$showDate?'1':'0');
+}
+
 function content_fields(int $typeId): array
 {
     $stmt = database()->prepare('SELECT * FROM cms_content_fields WHERE type_id=? ORDER BY weight,id');

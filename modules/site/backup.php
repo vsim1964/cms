@@ -81,10 +81,19 @@ function backup_read(string $filename): array
     $data=json_decode($json,true,512,JSON_THROW_ON_ERROR|JSON_BIGINT_AS_STRING);
     unset($json);
     // The only schema-11 change is a new table. A schema-10 snapshot can be upgraded without modifying any prior row.
-    if(is_array($data)&&($data['format']??null)==='cms-snapshot-v1'&&($data['schema']??null)===10&&CMS_SCHEMA_VERSION===11&&is_array($data['tables']??null)&&!array_key_exists('cms_rich_materials',$data['tables'])&&is_array($data['tables']['cms_schema_migrations']??null)&&in_array(10,array_map('intval',array_column($data['tables']['cms_schema_migrations'],'version')),true)){
+    if(is_array($data)&&($data['format']??null)==='cms-snapshot-v1'&&($data['schema']??null)===10&&CMS_SCHEMA_VERSION>=11&&is_array($data['tables']??null)&&!array_key_exists('cms_rich_materials',$data['tables'])&&is_array($data['tables']['cms_schema_migrations']??null)&&in_array(10,array_map('intval',array_column($data['tables']['cms_schema_migrations'],'version')),true)){
         $data['tables']['cms_rich_materials']=[];
         $data['tables']['cms_schema_migrations'][]=['version'=>11,'applied_at'=>gmdate('Y-m-d H:i:s')];
         $data['schema']=11;
+    }
+    // Upgrade the data-only migration in earlier snapshots, preserving custom type labels.
+    if(is_array($data)&&($data['format']??null)==='cms-snapshot-v1'&&($data['schema']??null)===11&&CMS_SCHEMA_VERSION===12&&is_array($data['tables']['cms_schema_migrations']??null)&&is_array($data['tables']['cms_content_types']??null)&&in_array(11,array_map('intval',array_column($data['tables']['cms_schema_migrations'],'version')),true)){
+        foreach($data['tables']['cms_content_types'] as &$typeRow){
+            if(is_array($typeRow)&&($typeRow['machine_name']??null)==='material'&&($typeRow['label']??null)==='Материал'){$typeRow['label']='Статья';}
+        }
+        unset($typeRow);
+        $data['tables']['cms_schema_migrations'][]=['version'=>12,'applied_at'=>gmdate('Y-m-d H:i:s')];
+        $data['schema']=12;
     }
     if(!is_array($data)||($data['format']??null)!=='cms-snapshot-v1'||($data['schema']??null)!==CMS_SCHEMA_VERSION||!is_array($data['tables']??null)||!is_array($data['files']??null)){throw new InvalidArgumentException('Неподдерживаемый формат или версия схемы.');}
     $tables=$data['tables'];

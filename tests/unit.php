@@ -139,6 +139,9 @@ check(count(backup_tables())===27&&count(array_unique(backup_tables()))===27,'ba
 $ordered=backup_parent_order([['id'=>2,'vocabulary_id'=>1,'parent_id'=>1],['id'=>1,'vocabulary_id'=>1,'parent_id'=>null]],'vocabulary_id');
 check(array_column($ordered,'id')===[1,2],'restore parent order');
 try{backup_parent_order([['id'=>1,'menu_id'=>1,'parent_id'=>2],['id'=>2,'menu_id'=>1,'parent_id'=>1]],'menu_id');check(false,'cyclic backup accepted');}catch(InvalidArgumentException $e){check(true,'cyclic backup rejected');}
+check(type_metadata_options([],1)===['show_type'=>false,'show_date'=>false],'metadata hidden by default');
+check(type_metadata_options(['type_metadata_1_type'=>'1','type_metadata_2_date'=>'1'],1)===['show_type'=>true,'show_date'=>false],'metadata independent by type');
+check(type_metadata_options(['type_metadata_1_date'=>'1'],1)===['show_type'=>false,'show_date'=>true],'date independently visible');
 check(rich_material_target('material.php?id=25')===25&&rich_material_target('material.php?id=0')===0&&rich_material_target('../material.php?id=25')===0&&rich_material_target('material.php?id=25&x=1')===0,'internal link target validation');
 check(rich_link('https://example.org/page')&&!rich_link('javascript:alert(1)')&&!rich_link('https://example.org/a b'),'rich link schemes');
 check(plain_to_rich('<b>Текст</b>')==='<p>&lt;b&gt;Текст&lt;/b&gt;</p>','legacy text escaping');
