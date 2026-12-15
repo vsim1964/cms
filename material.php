@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/core/bootstrap.php';
+require_once __DIR__ . '/core/bootstrap.php';
 require_installation();
 try {
     $row = materials_ready() ? material_find(material_id($_GET['id'] ?? ''), true) : null;
@@ -15,6 +15,6 @@ try {
 } catch (Throwable $error) {
     unavailable($error);
 }
-page_start($row['title'],false,['scope'=>'material','key'=>(string)$row['id'],'type_id'=>(int)($type['id']??0)]);
+page_start($row['title'],false,!empty($GLOBALS['cms_home_dispatch'])?['scope'=>'home']:['scope'=>'material','key'=>(string)$row['id'],'type_id'=>(int)($type['id']??0)]);
 require theme_template('material');
 page_end();

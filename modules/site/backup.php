@@ -1,0 +1,105 @@
+<?php
+declare(strict_types=1);
+
+// Full logical snapshot, not executable SQL or an archive of PHP code.
+function backup_tables(): array
+{
+    return ['cms_schema_migrations','cms_settings','cms_users','cms_login_attempts','cms_materials','cms_content_types','cms_content_fields','cms_material_type_map','cms_field_values','cms_vocabularies','cms_terms','cms_type_vocabularies','cms_material_terms','cms_views','cms_reference_fields','cms_material_references','cms_blocks','cms_theme_settings','cms_roles','cms_role_permissions','cms_role_type_permissions','cms_user_roles','cms_user_state','cms_aliases','cms_menus','cms_menu_items'];
+}
+function backup_limit(): int{return 32*1024*1024;}
+
+function backup_asset_names(array $tables): array
+{
+    $names=[];
+    foreach($tables['cms_materials'] as $row){if(!empty($row['image_name'])){$names[]=$row['image_name'];}}
+    foreach($tables['cms_settings'] as $row){if($row['name']==='site_logo'&&$row['value']!==''){$names[]=$row['value'];}}
+    foreach($names as $name){if(!is_string($name)||!image_path($name)){throw new InvalidArgumentException('В данных найдено недопустимое имя изображения.');}}
+    return array_values(array_unique($names));
+}
+
+function backup_create(): string
+{
+    if(!materials_ready()){throw new InvalidArgumentException('Сначала обновите базу данных.');}
+    $pdo=database();$tables=[];$files=[];$bytes=0;
+    $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    $pdo->beginTransaction();
+    try{
+        foreach(backup_tables() as $table){
+            $tables[$table]=[];
+            if($table==='cms_login_attempts'){continue;}
+            $q=$pdo->query('SELECT * FROM `'.$table.'`');
+            while($row=$q->fetch()){
+                $bytes+=strlen(json_encode($row,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))+1;
+                if($bytes>backup_limit()){throw new InvalidArgumentException('Объём данных превышает лимит встроенного экспорта 32 МБ.');}
+                $tables[$table][]=$row;
+            }
+            $q->closeCursor();
+        }
+        foreach(backup_asset_names($tables) as $name){
+            $path=image_path($name);
+            if(!$path||!is_file($path)||!is_readable($path)||is_link($path)){throw new InvalidArgumentException('Отсутствует загруженное изображение: '.$name);}
+            $size=filesize($path);
+            if(!$size||$size>5*1024*1024||($bytes+=4*(int)ceil($size/3))>backup_limit()){throw new InvalidArgumentException('Объём резервной копии превышает допустимый лимит.');}
+            $content=file_get_contents($path);
+            if($content===false||strlen($content)!==$size){throw new InvalidArgumentException('Изображение изменилось во время экспорта. Повторите без параллельных изменений.');}
+            $files[$name]=['data'=>base64_encode($content),'sha256'=>hash('sha256',$content)];
+        }
+        $pdo->commit();
+    }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+    $json=json_encode(['format'=>'cms-snapshot-v1','version'=>CMS_VERSION,'schema'=>CMS_SCHEMA_VERSION,'created_at'=>gmdate('c'),'tables'=>$tables,'files'=>$files],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    if(strlen($json)>backup_limit()){throw new InvalidArgumentException('Резервная копия превышает 32 МБ.');}
+    return $json;
+}
+
+function backup_parent_order(array $rows,string $scope): array
+{
+    // Self-referencing tables must be imported parent first, with FK checks on.
+    $pending=[];$done=[];$result=[];
+    foreach($rows as $row){
+        $id=material_id($row['id']??null);$group=material_id($row[$scope]??null);
+        if(!$id||!$group||isset($pending[$id])){throw new InvalidArgumentException('Некорректная иерархия в резервной копии.');}
+        $pending[$id]=$row;
+    }
+    while($pending){
+        $before=count($pending);
+        foreach($pending as $id=>$row){
+            $parent=$row['parent_id']??null;
+            if($parent===null||(isset($done[(int)$parent])&&$done[(int)$parent]===(int)$row[$scope])){
+                $result[]=$row;$done[$id]=(int)$row[$scope];unset($pending[$id]);
+            }
+        }
+        if(count($pending)===$before){throw new InvalidArgumentException('Иерархия содержит цикл или отсутствующего родителя.');}
+    }
+    return $result;
+}
+
+function backup_read(string $filename): array
+{
+    if(!is_file($filename)||!is_readable($filename)||filesize($filename)>backup_limit()){throw new InvalidArgumentException('Файл резервной копии недоступен или больше 32 МБ.');}
+    $json=file_get_contents($filename);
+    if($json===false){throw new InvalidArgumentException('Не удалось прочитать резервную копию.');}
+    $data=json_decode($json,true,512,JSON_THROW_ON_ERROR|JSON_BIGINT_AS_STRING);
+    unset($json);
+    if(!is_array($data)||($data['format']??null)!=='cms-snapshot-v1'||($data['schema']??null)!==CMS_SCHEMA_VERSION||!is_array($data['tables']??null)||!is_array($data['files']??null)){throw new InvalidArgumentException('Неподдерживаемый формат или версия схемы.');}
+    $tables=$data['tables'];
+    if(count($tables)!==count(backup_tables())||array_diff(backup_tables(),array_keys($tables))){throw new InvalidArgumentException('Неполный набор таблиц.');}
+    foreach($tables as $rows){
+        if(!is_array($rows)||!array_is_list($rows)){throw new InvalidArgumentException('Некорректная таблица.');}
+        foreach($rows as $row){if(!is_array($row)||array_is_list($row)){throw new InvalidArgumentException('Некорректная строка таблицы.');}foreach($row as $v){if($v!==null&&!is_string($v)&&!is_int($v)){throw new InvalidArgumentException('Некорректное значение в таблице.');}}}
+    }
+    if(!in_array(CMS_SCHEMA_VERSION,array_map('intval',array_column($tables['cms_schema_migrations'],'version')),true)){throw new InvalidArgumentException('Отсутствует текущая миграция.');}
+    $admins=array_filter($tables['cms_users'],fn($u)=>($u['role']??null)==='administrator');
+    if(!$admins){throw new InvalidArgumentException('В копии отсутствует администратор.');}
+    $expected=backup_asset_names($tables);
+    if(count($expected)!==count($data['files'])||array_diff($expected,array_keys($data['files']))){throw new InvalidArgumentException('Неполный или лишний набор изображений.');}
+    foreach($data['files'] as $name=>$file){
+        if(!is_array($file)||!is_string($file['data']??null)||!is_string($file['sha256']??null)){throw new InvalidArgumentException('Некорректное изображение.');}
+        $raw=base64_decode($file['data'],true);
+        $mime=['jpg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp','gif'=>'image/gif'][pathinfo($name,PATHINFO_EXTENSION)]??'';
+        $info=$raw===false?false:@getimagesizefromstring($raw);
+        if($raw===false||strlen($raw)>5*1024*1024||!hash_equals($file['sha256'],hash('sha256',$raw))||!$info||($info['mime']??'')!==$mime||$info[0]>10000||$info[1]>10000){throw new InvalidArgumentException('Повреждённое изображение: '.$name);}
+    }
+    $data['tables']['cms_terms']=backup_parent_order($tables['cms_terms'],'vocabulary_id');
+    $data['tables']['cms_menu_items']=backup_parent_order($tables['cms_menu_items'],'menu_id');
+    return $data;
+}

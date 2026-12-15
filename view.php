@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/core/bootstrap.php';
+require_once __DIR__.'/core/bootstrap.php';
 require_installation();
 try{
  $name=$_GET['name']??'';$row=materials_ready()&&is_string($name)&&valid_machine_name($name)?view_find_public($name):null;if(!$row){not_found();}
@@ -15,4 +15,4 @@ try{
 }catch(InvalidArgumentException $error){
  http_response_code(400);page_start('Некорректные фильтры');echo '<section class="panel"><h1>Некорректные фильтры</h1><p>'.e($error->getMessage()).'</p><a href="'.e(url('view.php?name='.$row['machine_name'])).'">Сбросить фильтры</a></section>';page_end();exit;
 }catch(Throwable $error){unavailable($error);}
-page_start($row['label'],false,['scope'=>'view','key'=>$row['machine_name']]);render_view_page($row,$config,$catalog,$active,$rows,$more,$page);page_end();
+page_start($row['label'],false,!empty($GLOBALS['cms_home_dispatch'])?['scope'=>'home']:['scope'=>'view','key'=>$row['machine_name']]);render_view_page($row,$config,$catalog,$active,$rows,$more,$page);page_end();

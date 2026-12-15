@@ -43,6 +43,11 @@ function render_view_page(array $row,array $config,array $catalog,array $active,
 {
     $path=$preview?'admin/view-preview.php':'view.php';
     $identity=$preview?['id'=>(string)$row['id']]:['name'=>$row['machine_name']];
+    if(!$preview&&!empty($GLOBALS['cms_home_dispatch'])){$path='';$identity=[];}
+    elseif(!$preview){
+        $resolved=public_path($path.'?'.http_build_query($identity));
+        if(!str_starts_with($resolved,'view.php?')&&!str_starts_with($resolved,'route.php?')){$path=$resolved;$identity=[];}
+    }
     $base=$identity+['filter'=>$active];
     ?><h1><?= e($row['label']) ?></h1><p class="article-body"><?= e($row['description']) ?></p>
     <?php if($preview): ?><p><a href="<?= e(url('admin/view-edit.php?id='.$row['id'])) ?>">Вернуться к настройкам</a> · Предпросмотр (только опубликованные материалы)</p><?php endif; ?>

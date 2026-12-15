@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/core/bootstrap.php';
+require_once __DIR__.'/core/bootstrap.php';
 require_installation();
 try{
  $row=materials_ready()?vocabulary(material_id($_GET['id']??'')):null;if(!$row){not_found();}

@@ -1,0 +1,126 @@
+<?php
+declare(strict_types=1);
+
+function site_target_kinds(): array
+{
+    return ['home'=>'Главная','material'=>'Материал','term'=>'Термин','vocabulary'=>'Словарь','view'=>'Представление','taxonomy'=>'Каталог рубрик','views'=>'Каталог представлений','search'=>'Поиск','external'=>'Внешняя ссылка'];
+}
+function site_target_options(): array
+{
+    $pdo=database();
+    return [
+        'material'=>$pdo->query("SELECT id,title AS label FROM cms_materials WHERE status='published' ORDER BY title,id")->fetchAll(),
+        'term'=>$pdo->query('SELECT id,label FROM cms_terms ORDER BY label,id')->fetchAll(),
+        'vocabulary'=>$pdo->query('SELECT id,label FROM cms_vocabularies ORDER BY label,id')->fetchAll(),
+        'view'=>$pdo->query('SELECT id,label FROM cms_views WHERE enabled=1 ORDER BY label,id')->fetchAll()
+    ];
+}
+function site_target_path(string $kind,int $id=0,string $external=''): ?string
+{
+    switch($kind){
+        case 'home':return '';
+        case 'taxonomy':return 'taxonomy.php';
+        case 'views':return 'views.php';
+        case 'search':return 'search.php';
+        case 'material':return $id&&material_find($id,true)?'material.php?id='.$id:null;
+        case 'term':return $id&&taxonomy_term($id)?'term.php?id='.$id:null;
+        case 'vocabulary':return $id&&vocabulary($id)?'vocabulary.php?id='.$id:null;
+        case 'view':$v=$id?view_find($id):null;return $v&&$v['enabled']?'view.php?name='.$v['machine_name']:null;
+        case 'external':return valid_external_link($external)?$external:null;
+        default:return null;
+    }
+}
+function valid_external_link(string $url): bool
+{
+    return strlen($url)<=2048&&filter_var($url,FILTER_VALIDATE_URL)!==false&&in_array(strtolower((string)parse_url($url,PHP_URL_SCHEME)),['https','http'],true)&&!preg_match('/[\x00-\x20\x7f]/',$url);
+}
+function valid_alias(string $slug): bool
+{
+    if(strlen($slug)>160||!preg_match('/\A[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\/[a-z0-9]+(?:[-_][a-z0-9]+)*)*\z/D',$slug)){return false;}
+    $first=explode('/',$slug)[0];
+    return !in_array($first,['admin','install','assets','themes','uploads','config','core','modules','database','docs','tests','backup','search'],true);
+}
+function alias_map(): array
+{
+    static $map=null;
+    if($map!==null){return $map;}
+    $map=[];
+    try{
+        if(!installed()||!materials_ready()){return $map;}
+        // Canonical keys are derived from current targets. Deleted targets are ignored.
+        $rows=database()->query("SELECT a.slug,a.target_kind,a.target_id,v.machine_name FROM cms_aliases a LEFT JOIN cms_views v ON a.target_kind='view' AND v.id=a.target_id")->fetchAll();
+        foreach($rows as $r){
+            $path=match($r['target_kind']){
+                'material'=>'material.php?id='.$r['target_id'],
+                'term'=>'term.php?id='.$r['target_id'],
+                'vocabulary'=>'vocabulary.php?id='.$r['target_id'],
+                'view'=>$r['machine_name']!==null?'view.php?name='.$r['machine_name']:null,
+                default=>null
+            };
+            if($path!==null&&valid_alias($r['slug'])){$map[$path]=$r['slug'];}
+        }
+    }catch(Throwable $e){error_log('CMS aliases: '.get_class($e));}
+    return $map;
+}
+function public_path(string $path): string
+{
+    $parts=explode('?',$path,2);
+    if(count($parts)!==2){return $path;}
+    // Preserve filter and pagination arguments after the canonical identity.
+    $query=explode('&',$parts[1],2);$key=$parts[0].'?'.$query[0];
+    $slug=alias_map()[$key]??null;
+    if($slug===null){return $path;}
+    // The explicit dispatcher also works without Apache mod_rewrite.
+    if(function_exists('apache_get_modules')&&!in_array('mod_rewrite',apache_get_modules(),true)){
+        return 'route.php?path='.rawurlencode($slug).(isset($query[1])?'&'.$query[1]:'');
+    }
+    return $slug.(isset($query[1])?'?'.$query[1]:'');
+}
+function alias_find(string $slug): ?array
+{
+    $stmt=database()->prepare('SELECT * FROM cms_aliases WHERE slug=?');$stmt->execute([$slug]);return $stmt->fetch()?:null;
+}
+function menu_list(): array{return database()->query('SELECT * FROM cms_menus ORDER BY weight,id')->fetchAll();}
+function menu_find(int $id): ?array
+{
+    $q=database()->prepare('SELECT * FROM cms_menus WHERE id=?');$q->execute([$id]);return $q->fetch()?:null;
+}
+function menu_items(int $id): array
+{
+    $q=database()->prepare('SELECT * FROM cms_menu_items WHERE menu_id=? ORDER BY weight,id');$q->execute([$id]);return $q->fetchAll();
+}
+function menu_valid_parent(array $rows,int $id,int $parent): bool
+{
+    if(!$parent){return true;}
+    $parents=[];foreach($rows as $r){$parents[(int)$r['id']]=(int)($r['parent_id']??0);}
+    $seen=[];
+    while($parent){if($parent===$id||isset($seen[$parent])||!array_key_exists($parent,$parents)){return false;}$seen[$parent]=true;$parent=$parents[$parent];}
+    return true;
+}
+function site_weight(string $raw): int
+{
+    $w=filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>-10000,'max_range'=>10000]]);
+    if($w===false){throw new InvalidArgumentException('Порядок: целое число от −10000 до 10000.');}return $w;
+}
+function search_materials(string $query,int $type,int $page): array
+{
+    $q=trim($query);
+    if($q===''||strlen($q)>400||preg_match('//u',$q)!==1){return [];}
+    $words=preg_split('/\s+/u',$q,-1,PREG_SPLIT_NO_EMPTY)?:[];
+    if(count($words)>8){throw new InvalidArgumentException('Введите не более восьми слов.');}
+    $where=["m.status='published'"];$params=[];
+    if($type){$where[]='t.id=?';$params[]=$type;}
+    foreach($words as $word){
+        $where[]="(LOCATE(?,m.title)>0 OR LOCATE(?,m.body)>0 OR EXISTS (SELECT 1 FROM cms_field_values fv JOIN cms_content_fields f ON f.id=fv.field_id AND f.public_flag=1 AND f.type_id=t.id WHERE fv.material_id=m.id AND LOCATE(?,fv.field_value)>0) OR EXISTS (SELECT 1 FROM cms_material_terms mt JOIN cms_terms x ON x.id=mt.term_id WHERE mt.material_id=m.id AND LOCATE(?,x.label)>0) OR EXISTS (SELECT 1 FROM cms_material_references r JOIN cms_content_fields f ON f.id=r.field_id AND f.public_flag=1 AND f.type_id=t.id JOIN cms_materials target ON target.id=r.target_id AND target.status='published' WHERE r.source_id=m.id AND LOCATE(?,target.title)>0))";
+        for($i=0;$i<5;$i++){$params[]=$word;}
+    }
+    $offset=(max(1,min(100000,$page))-1)*20;
+    $stmt=database()->prepare('SELECT m.id,m.title,m.material_date,LEFT(m.body,360) AS excerpt,t.label AS type_label FROM cms_materials m JOIN cms_material_type_map mm ON mm.material_id=m.id JOIN cms_content_types t ON t.id=mm.type_id WHERE '.implode(' AND ',$where).' ORDER BY (LOCATE(?,m.title)>0) DESC,m.material_date DESC,m.id DESC LIMIT 21 OFFSET '.$offset);
+    $params[]=$q;$stmt->execute($params);return $stmt->fetchAll();
+}
+
+function site_maintenance_active(): bool
+{
+    try{return installed()&&materials_ready()&&(site_settings()['maintenance']??'0')==='1';}
+    catch(Throwable $e){error_log('CMS maintenance: '.get_class($e));return false;}
+}

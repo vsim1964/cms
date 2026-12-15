@@ -133,3 +133,12 @@ th{font-size:14px;color:#53687e;background:#f4f6f8}
 .theme-color-grid input[type=color]{height:46px;padding:4px;cursor:pointer}
 .theme-code{font-family:Consolas,"Courier New",monospace;font-size:14px}
 @media(max-width:600px){.theme-color-grid{grid-template-columns:1fr}}
+
+.site-menu{display:block}
+.site-menu-list{list-style:none;margin:0;padding-left:0}
+.site-menu-list li{margin:5px 0}
+.site-menu-list .site-menu-list{padding-left:18px;border-left:1px solid currentColor;margin-left:5px}
+.region-navigation .site-menu>ul{display:flex;flex-wrap:wrap;gap:12px 24px}
+.site-menu a{color:inherit}
+.site-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;font-size:13px}
+pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}

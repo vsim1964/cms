@@ -13,7 +13,7 @@ function block_kinds(): array
 
 function block_scopes(): array
 {
-    return ['all'=>'Все публичные страницы','home'=>'Главная','material'=>'Страницы материалов','taxonomy'=>'Каталог рубрик','vocabulary'=>'Страницы словарей','term'=>'Страницы терминов','views'=>'Каталог представлений','view'=>'Страницы представлений'];
+    return ['all'=>'Все публичные страницы','home'=>'Главная','search'=>'Поиск','material'=>'Страницы материалов','taxonomy'=>'Каталог рубрик','vocabulary'=>'Страницы словарей','term'=>'Страницы терминов','views'=>'Каталог представлений','view'=>'Страницы представлений'];
 }
 
 function block_defaults(): array

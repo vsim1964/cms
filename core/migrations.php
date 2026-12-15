@@ -71,6 +71,11 @@ function update_schema(PDO $pdo): void
             $pdo->beginTransaction();
             try{seed_roles($pdo);$pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(9)');$pdo->commit();}
             catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+            $version=9;
+        }
+        if($version===9){
+            apply_sql_file($pdo,'010_site.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(10)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

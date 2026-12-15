@@ -14,6 +14,8 @@ require __DIR__ . '/../modules/blocks/model.php';
 require __DIR__ . '/../modules/themes/model.php';
 require __DIR__ . '/../modules/users/model.php';
 require __DIR__ . '/../modules/users/permissions.php';
+require __DIR__ . '/../modules/site/model.php';
+require __DIR__ . '/../modules/site/backup.php';
 
 function check(bool $condition, string $name): void
 {
@@ -127,4 +129,12 @@ foreach([[['manage_users'],[]],[[],[99=>['create']]],[[],[2=>['manage_themes']]]
     try{normalize_grants($g,$t,[2]);check(false,'invalid grant accepted');}catch(InvalidArgumentException $e){check(true,'invalid grant rejected');}
 }
 check(valid_user_password('123456789012')&&!valid_user_password('short')&&!valid_user_password(str_repeat('x',73)),'password boundaries');
+check(valid_alias('library/books_2026')&&!valid_alias('admin/books')&&!valid_alias('../secret')&&!valid_alias('books.php'),'alias validation');
+check(valid_external_link('https://example.org/a')&&!valid_external_link('javascript:alert(1)')&&!valid_external_link('file:///tmp/x'),'external link validation');
+$items=[['id'=>1,'parent_id'=>null],['id'=>2,'parent_id'=>1],['id'=>3,'parent_id'=>2]];
+check(menu_valid_parent($items,3,1)&&!menu_valid_parent($items,1,3)&&!menu_valid_parent($items,1,99),'menu cycle prevention');
+check(count(backup_tables())===26&&count(array_unique(backup_tables()))===26,'backup table allowlist');
+$ordered=backup_parent_order([['id'=>2,'vocabulary_id'=>1,'parent_id'=>1],['id'=>1,'vocabulary_id'=>1,'parent_id'=>null]],'vocabulary_id');
+check(array_column($ordered,'id')===[1,2],'restore parent order');
+try{backup_parent_order([['id'=>1,'menu_id'=>1,'parent_id'=>2],['id'=>2,'menu_id'=>1,'parent_id'=>1]],'menu_id');check(false,'cyclic backup accepted');}catch(InvalidArgumentException $e){check(true,'cyclic backup rejected');}
 echo "All unit checks passed.\n";

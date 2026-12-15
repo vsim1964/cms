@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/core/bootstrap.php';
+require_once __DIR__.'/core/bootstrap.php';
 require_installation();
 try{
  $id=material_id($_GET['id']??'');$term=materials_ready()?taxonomy_term($id):null;if(!$term){not_found();}
