@@ -160,6 +160,12 @@ if(class_exists('DOMDocument')){
     $colored=rich_clean('<font color="#c12345" onclick="alert(1)">Красный</font><span style="color:rgb(12,34,56);position:fixed">Синий</span>');
     check(str_contains($colored,'<font color="#c12345">Красный</font>')&&str_contains($colored,'<font color="#0c2238">Синий</font>')&&!str_contains($colored,'onclick')&&!str_contains($colored,'style=')&&rich_clean($colored)===$colored,'color persistence and sanitization');
     check(rich_plain('<p>Первый</p><p>Второй</p>')==="Первый\nВторой",'rich plain search text');
+    $illustrated='<p>Первый абзац.</p><figure><img src="photo.png" alt="Альтернативный текст"><figcaption>Подпись фото</figcaption></figure><p><br></p><p>Второй абзац.</p>';
+    check(rich_excerpt($illustrated)==='Первый абзац. Второй абзац.','teaser skips image and caption and blank paragraphs');
+    check(str_contains(rich_plain($illustrated),'Альтернативный текст')&&str_contains(rich_plain($illustrated),'Подпись фото'),'image metadata remains searchable');
+    check(rich_excerpt('<p>До<img alt="Описание">после</p>')==='До после','teaser skips standalone inline image');
+    check(rich_excerpt('<figure><img alt="Описание"><figcaption>Подпись</figcaption></figure>')==='','image-only teaser is empty');
+    check(excerpt_text(str_repeat('я',361))===str_repeat('я',360),'teaser Unicode length');
     check(str_contains(rich_clean('<table><tr><td colspan="2">А</td></tr></table>'),'<td colspan="2">А</td>'),'rich table');
     check(str_contains(rich_clean('<blockquote class="rich-epigraph">Цитата</blockquote>'),'rich-epigraph'),'epigraph');
     $png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';

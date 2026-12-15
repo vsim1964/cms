@@ -116,7 +116,7 @@ function search_materials(string $query,int $type,int $page): array
     }
     $offset=(max(1,min(100000,$page))-1)*20;
     $stmt=database()->prepare('SELECT m.id,m.title,m.material_date,LEFT(m.body,360) AS excerpt,t.label AS type_label FROM cms_materials m JOIN cms_material_type_map mm ON mm.material_id=m.id JOIN cms_content_types t ON t.id=mm.type_id WHERE '.implode(' AND ',$where).' ORDER BY (LOCATE(?,m.title)>0) DESC,m.material_date DESC,m.id DESC LIMIT 21 OFFSET '.$offset);
-    $params[]=$q;$stmt->execute($params);return $stmt->fetchAll();
+    $params[]=$q;$stmt->execute($params);return material_excerpts($stmt->fetchAll());
 }
 
 function site_maintenance_active(): bool

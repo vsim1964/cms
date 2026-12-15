@@ -153,5 +153,5 @@ function published_term_materials(int $termId,int $page): array
     $stmt=database()->prepare("SELECT m.id,m.title,m.material_date,m.image_name,LEFT(m.body,360) AS excerpt,ct.label AS type_label FROM cms_material_terms mt JOIN cms_materials m ON m.id=mt.material_id JOIN cms_material_type_map mm ON mm.material_id=m.id JOIN cms_content_types ct ON ct.id=mm.type_id WHERE mt.term_id=:term AND m.status='published' ORDER BY m.material_date DESC,m.id DESC LIMIT 21 OFFSET :offset");
     $stmt->bindValue(':term',$termId,PDO::PARAM_INT);
     $stmt->bindValue(':offset',(max(1,min($page,100000))-1)*20,PDO::PARAM_INT);
-    $stmt->execute();return $stmt->fetchAll();
+    $stmt->execute();return material_excerpts($stmt->fetchAll());
 }

@@ -168,16 +168,17 @@ function rich_clean(string $html,bool $public=false,array $sourceImages=[]): str
     return $result;
 }
 
-function rich_text_node(DOMNode $node,int $depth=0): string
+function rich_text_node(DOMNode $node,int $depth=0,bool $omitImages=false): string
 {
     if($depth>80){return '';}
     if($node instanceof DOMText){return $node->nodeValue;}
     if(!$node instanceof DOMElement){return '';}
     $tag=strtolower($node->tagName);
+    if($omitImages&&in_array($tag,['figure','figcaption','img'],true)){return ' ';}
     if($tag==='br'){return "\n";}
     if($tag==='img'){return $node->getAttribute('alt').' ';}
     $text='';
-    foreach($node->childNodes as $child){$text.=rich_text_node($child,$depth+1);}
+    foreach($node->childNodes as $child){$text.=rich_text_node($child,$depth+1,$omitImages);}
     if(in_array($tag,['td','th'],true)){return $text.' ';}
     return $text.(in_array($tag,['p','div','h2','h3','h4','blockquote','li','tr','figure','figcaption','pre','hr'],true)?"\n":'');
 }
@@ -186,6 +187,44 @@ function rich_plain(string $clean): string
 {
     $doc=rich_document($clean);$body=$doc->getElementsByTagName('body')->item(0);
     return $body?trim(str_replace("\u{00a0}",' ',rich_text_node($body))):'';
+}
+
+// Public teasers are distinct from searchable text: illustrations are not prose.
+function excerpt_text(string $text): string
+{
+    $text=trim(preg_replace('/[\s\p{Z}]+/u',' ',$text)??'');
+    preg_match('/\A.{0,360}/us',$text,$match);
+    return rtrim($match[0]??'');
+}
+
+function rich_excerpt(string $html): string
+{
+    $doc=rich_document($html);$body=$doc->getElementsByTagName('body')->item(0);
+    return $body?excerpt_text(rich_text_node($body,0,true)):'';
+}
+
+// Read stored HTML in small batches; do not alter the article or search index.
+function material_excerpts(array $rows): array
+{
+    if(!$rows){return $rows;}
+    $positions=[];
+    foreach($rows as $i=>&$row){
+        $row['excerpt']=excerpt_text((string)$row['excerpt']);
+        $positions[(int)$row['id']][]=$i;
+    }
+    unset($row);
+    if(!class_exists('DOMDocument')){return $rows;}
+    foreach(array_chunk(array_keys($positions),5) as $ids){
+        $marks=implode(',',array_fill(0,count($ids),'?'));
+        $q=database()->prepare('SELECT material_id,html FROM cms_rich_materials WHERE material_id IN ('.$marks.')');
+        $q->execute($ids);
+        while($rich=$q->fetch()){
+            $excerpt=rich_excerpt($rich['html']);
+            foreach($positions[(int)$rich['material_id']] as $i){$rows[$i]['excerpt']=$excerpt;}
+        }
+        $q->closeCursor();
+    }
+    return $rows;
 }
 
 function plain_to_rich(string $text): string

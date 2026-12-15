@@ -55,7 +55,7 @@ function material_list(bool $publishedOnly = false, int $page = 1, string $filte
     if($typeId){$stmt->bindValue(':type',$typeId,PDO::PARAM_INT);}
     $stmt->bindValue(':offset', (max(1, min($page, 100000)) - 1) * 20, PDO::PARAM_INT);
     $stmt->execute();
-    return $stmt->fetchAll();
+    return material_excerpts($stmt->fetchAll());
 }
 
 function material_save(int $id, array $data, ?string $image, int $author): int

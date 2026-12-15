@@ -214,6 +214,7 @@ function view_results(array $config,array $catalog,array $active,int $page): arr
     $stmt=database()->prepare($sql);$stmt->execute($params);$rows=$stmt->fetchAll();
     $more=count($rows)>$config['page_size'];$rows=array_slice($rows,0,$config['page_size']);
     if(!$rows){return [$rows,$more];}
+    if(in_array('body',$config['columns'],true)){$rows=material_excerpts($rows);}
     // Batch-load only selected public values; taxonomy links are also fetched in one query.
     $ids=array_map('intval',array_column($rows,'id'));
     $marks=implode(',',array_fill(0,count($ids),'?'));
