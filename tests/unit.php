@@ -190,4 +190,14 @@ if(class_exists('DOMDocument')){
     }
     try{rich_clean('<img src="https://example.org/photo.png" onerror="alert(1)">');check(false,'external image rejected');}catch(InvalidArgumentException $e){check(true,'external image rejected');}
 }else{echo "SKIP: rich DOM tests require PHP DOM.\n";}
+$statusAdmin=['id'=>1,'role'=>'administrator'];
+$statusDraft=['author_id'=>2,'status'=>'draft'];$statusPublished=['author_id'=>2,'status'=>'published'];
+$statusAuthor=['id'=>2,'role'=>'member','grants'=>['global'=>['edit_own'],'types'=>[]]];
+$statusEditor=['id'=>2,'role'=>'member','grants'=>['global'=>['edit_own','publish'],'types'=>[]]];
+$statusPublisher=['id'=>2,'role'=>'member','grants'=>['global'=>['publish'],'types'=>[]]];
+check(material_can_change_status($statusAdmin,$statusDraft,1)&&material_can_change_status($statusAdmin,$statusPublished,1),'admin status changes');
+check(!material_can_change_status(null,$statusPublished,1)&&!material_can_change_status($statusAuthor,$statusDraft,1)&&!material_can_change_status($statusPublisher,$statusDraft,1),'status requires edit and publish');
+check(material_can_change_status($statusEditor,$statusDraft,1)&&material_can_change_status($statusEditor,$statusPublished,1),'editor own status');
+check(!material_can_change_status($statusEditor,['author_id'=>3,'status'=>'draft'],1),'cannot publish another author without edit permission');
+check(material_display_path(7,'draft')==='admin/material-preview.php?id=7'&&material_display_path(7,'published')==='material.php?id=7','status destination');
 echo "All unit checks passed.\n";

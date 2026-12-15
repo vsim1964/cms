@@ -142,3 +142,8 @@ th{font-size:14px;color:#53687e;background:#f4f6f8}
 .site-menu a{color:inherit}
 .site-log{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;font-size:13px}
 pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.material-page-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.material-page-actions .material-status-form{margin:0}
+.actions .material-status-form{display:inline-block;margin:3px 8px 3px 0}
+.actions .material-status-form button{font-size:.85em;padding:6px 10px}

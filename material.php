@@ -12,9 +12,11 @@ try {
     $terms = material_terms((int)$row['id']);
     $relatedPage=max(1,min(100000,material_id($_GET['related_page']??'1')));
     $related=public_reverse_references((int)$row['id'],$relatedPage);
+    $pageUser=material_page_user();
 } catch (Throwable $error) {
     unavailable($error);
 }
 page_start($row['title'],false,!empty($GLOBALS['cms_home_dispatch'])?['scope'=>'home']:['scope'=>'material','key'=>(string)$row['id'],'type_id'=>(int)($type['id']??0)]);
 require theme_template('material');
+render_material_actions($pageUser,$row,(int)($type['id']??0));
 page_end();

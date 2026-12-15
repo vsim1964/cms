@@ -98,3 +98,45 @@ function delete_managed_material(int $id): ?string
         material_delete($id);$pdo->commit();return $row['image_name'];
     }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
 }
+
+
+function material_can_change_status(?array $user,array $row,int $typeId): bool
+{
+    return $typeId>0&&material_permission($user,'edit',$row,$typeId)&&has_permission($user,'publish',$typeId);
+}
+
+function material_display_path(int $id,string $status): string
+{
+    return $status==='published'?'material.php?id='.$id:'admin/material-preview.php?id='.$id;
+}
+
+// Change only publication status. Never rewrite text, images, fields or relations.
+function material_change_status(int $id,string $target): void
+{
+    if(!in_array($target,['draft','published'],true)){throw new InvalidArgumentException('Некорректный статус.');}
+    $type=content_type_for_material($id);
+    if(!$type){throw new OutOfBoundsException('Материал не найден.');}
+    $typeId=(int)$type['id'];
+    $pdo=database();$pdo->beginTransaction();
+    try{
+        // Use the same lock order as save_typed_material.
+        $q=$pdo->prepare('SELECT id FROM cms_content_types WHERE id=? FOR UPDATE');
+        $q->execute([$typeId]);if(!$q->fetchColumn()){throw new OutOfBoundsException('Тип не найден.');}
+        $q=$pdo->prepare('SELECT type_id FROM cms_material_type_map WHERE material_id=? FOR UPDATE');
+        $q->execute([$id]);if((int)$q->fetchColumn()!==$typeId){throw new OutOfBoundsException('Материал не найден.');}
+        $q=$pdo->prepare('SELECT * FROM cms_materials WHERE id=? FOR UPDATE');$q->execute([$id]);$row=$q->fetch();
+        if(!$row){throw new OutOfBoundsException('Материал не найден.');}
+        if(!material_can_change_status(current_user(),$row,$typeId)){throw new DomainException('Нет разрешения на смену статуса.');}
+        if($row['status']!==$target){
+            if($target==='published'){
+                $errors=validate_material($row);
+                [, $fieldErrors]=submitted_fields(content_fields($typeId),field_values($id),$id);
+                $errors=array_merge($errors,$fieldErrors);
+                validated_term_ids(taxonomy_groups($typeId),material_term_ids($id));
+                if($errors){throw new InvalidArgumentException(implode(' ',$errors));}
+            }
+            $pdo->prepare('UPDATE cms_materials SET status=? WHERE id=?')->execute([$target,$id]);
+        }
+        $pdo->commit();
+    }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+}

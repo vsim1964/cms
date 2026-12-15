@@ -9,4 +9,5 @@ try{
 }catch(Throwable $error){unavailable($error);}
 page_start('Предпросмотр материала',true);
 ?><p><a href="<?= e(url('admin/materials.php')) ?>">Материалы</a> · Предпросмотр (публичные поля)</p><?php
-require theme_template('material');page_end();
+require theme_template('material');
+render_material_actions($user,$row,(int)$type['id']);page_end();

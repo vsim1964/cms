@@ -13,6 +13,8 @@ try {
     if (isset($_GET['id']) && !$row) {
         not_found();
     }
+    $returnToPage=$id>0&&($_GET['return']??'')==='material';
+    $returnPath=$returnToPage?material_display_path($id,$row['status']):'admin/materials.php';
     $data = $row ?: ['title'=>'','body'=>'','material_date'=>date('Y-m-d'),'status'=>'draft'];
     $oldImage = $row['image_name'] ?? null;
     $richHtml = $id ? rich_load($id) : null;
@@ -67,7 +69,7 @@ try {
                     if ($oldImage !== $image) {
                         remove_image($oldImage);
                     }
-                    redirect('admin/materials.php?saved=1');
+                    redirect($returnToPage?material_display_path($id,$data['status']):'admin/materials.php?saved=1');
                 } catch (InvalidArgumentException $error) {
                     remove_image($newImage);
                     $errors[] = $error->getMessage();
@@ -100,7 +102,7 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <?php if($definitions): ?><h2 class="field-heading">Дополнительные поля</h2><?php foreach($definitions as $field){render_custom_field($field,$values[$field['id']]??'',$id);} ?><?php endif; ?>
 <?php render_taxonomy_fields($groups,$selectedTerms); ?>
 <input type="hidden" name="form_complete" value="1">
-<div class="form-actions"><button>Сохранить</button><a href="<?= e(url('admin/materials.php')) ?>">Отмена</a></div>
+<div class="form-actions"><button>Сохранить</button><a href="<?= e(url($returnPath)) ?>">Отмена</a></div>
 </form>
 </section>
 <script src="<?= e(url('assets/js/references.js')) ?>" defer></script>
