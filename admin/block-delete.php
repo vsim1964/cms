@@ -1,0 +1,12 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../core/bootstrap.php';
+require_installation();
+try{
+ require_admin();if(!materials_ready()){redirect('admin/');}
+ $id=material_id($_GET['id']??'');$row=block_find($id);if(!$row){not_found();}
+ if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();database()->prepare('DELETE FROM cms_blocks WHERE id=?')->execute([$id]);redirect('admin/blocks.php?saved=1');}
+}catch(Throwable $error){unavailable($error);}
+page_start('Удаление блока',true);
+?>
+<section class="panel narrow"><h1>Удалить «<?= e($row['label']) ?>»?</h1><p>Будет удалён только блок и его настройки. Исходные материалы, словари и представления сохранятся.</p><form method="post"><?= csrf_field() ?><div class="form-actions"><button class="danger">Удалить</button><a href="<?= e(url('admin/blocks.php')) ?>">Отмена</a></div></form></section><?php page_end(); ?>

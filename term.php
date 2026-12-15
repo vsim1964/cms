@@ -9,7 +9,7 @@ try{
  $children=array_filter(vocabulary_terms((int)$term['vocabulary_id']),fn($t)=>(int)($t['parent_id']??0)===$id);
  $parent=$term['parent_id']?taxonomy_term((int)$term['parent_id']):null;
 }catch(Throwable $error){unavailable($error);}
-page_start($term['label']);
+page_start($term['label'],false,['scope'=>'term','key'=>(string)$term['id']]);
 ?>
 <p><a href="<?= e(url('taxonomy.php')) ?>">Рубрики</a> / <a href="<?= e(url('vocabulary.php?id='.$term['vocabulary_id'])) ?>"><?= e($term['vocabulary_label']) ?></a><?php if($parent): ?> / <a href="<?= e(url('term.php?id='.$parent['id'])) ?>"><?= e($parent['label']) ?></a><?php endif; ?></p>
 <section class="panel"><h1><?= e($term['label']) ?></h1><p class="article-body"><?= e($term['description']) ?></p>

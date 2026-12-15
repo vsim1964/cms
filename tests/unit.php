@@ -10,6 +10,7 @@ require __DIR__ . '/../modules/types/model.php';
 require __DIR__ . '/../modules/taxonomy/model.php';
 require __DIR__ . '/../modules/views/model.php';
 require __DIR__ . '/../modules/references/model.php';
+require __DIR__ . '/../modules/blocks/model.php';
 
 function check(bool $condition, string $name): void
 {
@@ -81,4 +82,18 @@ $refField=['kind'=>'entity_reference','reference'=>4,'options'=>[['value'=>'10',
 $params=[];$sql=view_condition_sql($refField,'eq','10',$params);
 check(str_contains($sql,'cms_material_references')&&str_contains($sql,"target.status='published'")&&$params===[4,10],'view reference SQL and params');
 check(!view_sortable($refField)&&!view_valid_value($refField,'999'),'reference filter validation');
+$block=array_replace(block_defaults(),['label'=>'Test','body'=>'<script>test</script>']);
+$block=block_normalize($block,[],[],[]);
+check(count(block_regions())===6,'six regions');
+check(block_matches($block,['scope'=>'home'])&&block_matches($block,['scope'=>'term','key'=>'1']),'all public pages');
+check(!block_matches($block,[])&&!block_matches(array_replace($block,['enabled'=>0]),['scope'=>'home']),'missing context and disabled block');
+$b=array_replace($block,['page_scope'=>'material','material_type_id'=>2,'page_key'=>'7']);
+check(block_matches($b,['scope'=>'material','type_id'=>2,'key'=>'7']),'block specific page');
+check(!block_matches($b,['scope'=>'material','type_id'=>3,'key'=>'7'])&&!block_matches($b,['scope'=>'material','type_id'=>2,'key'=>'8']),'block combines visibility conditions');
+check(!block_matches($b,['scope'=>'home']),'block scope mismatch');
+$v=block_normalize(array_replace($block,['kind'=>'view','view_id'=>'3','page_scope'=>'view','page_key'=>'books']),[['id'=>3]],[],[]);
+check($v['view_id']===3&&$v['body']===''&&block_matches($v,['scope'=>'view','key'=>'books']),'view block source and page');
+foreach([['region'=>'bad'],['kind'=>'view','view_id'=>999],['page_scope'=>'home','material_type_id'=>2],['page_scope'=>'all','page_key'=>'7'],['item_limit'=>21]] as $invalid){
+    try{block_normalize(array_replace($block,$invalid),[],[],[['id'=>2]]);check(false,'invalid block accepted');}catch(InvalidArgumentException $e){check(true,'invalid block rejected');}
+}
 echo "All unit checks passed.\n";

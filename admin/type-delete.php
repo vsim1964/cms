@@ -11,7 +11,7 @@ try{
         if($type['machine_name']==='material'){$errorMessage='Базовый тип удалить нельзя.';}
         else{
             try{database()->prepare('DELETE FROM cms_content_types WHERE id=?')->execute([$id]);redirect('admin/types.php?deleted=1');}
-            catch(PDOException $error){if(($error->errorInfo[1]??null)==1451){$errorMessage='Тип используется материалами, содержит поля или выбран как тип назначения ссылки. Сначала устраните зависимости.';}else{throw $error;}}
+            catch(PDOException $error){if(($error->errorInfo[1]??null)==1451){$errorMessage='Тип используется материалами, содержит поля, выбран как тип назначения ссылки или используется в настройках блока. Сначала устраните зависимости.';}else{throw $error;}}
         }
     }
 }catch(Throwable $error){unavailable($error);}

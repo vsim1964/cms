@@ -54,6 +54,11 @@ function update_schema(PDO $pdo): void
         if($version===5){
             apply_sql_file($pdo,'006_references.sql');
             $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(6)');
+            $version=6;
+        }
+        if($version===6){
+            apply_sql_file($pdo,'007_blocks.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(7)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

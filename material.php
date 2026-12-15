@@ -15,7 +15,7 @@ try {
 } catch (Throwable $error) {
     unavailable($error);
 }
-page_start($row['title']);
+page_start($row['title'],false,['scope'=>'material','key'=>(string)$row['id'],'type_id'=>(int)($type['id']??0)]);
 ?>
 <p><a href="<?= e(url()) ?>">Все материалы</a></p>
 <article class="panel article"><h1><?= e($row['title']) ?></h1><p class="muted"><?= e($type['label'] ?? '') ?> · <time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time></p>

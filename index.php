@@ -11,7 +11,7 @@ try {
     unavailable($error);
 }
 $title = $settings['site_name'] ?? 'Мой сайт';
-page_start($title);
+page_start($title,false,$ready?['scope'=>'home']:[]);
 ?>
 <section class="hero"><h1><?= e($title) ?></h1><p>Материалы сайта</p></section>
 <?php if (!$ready): ?><section class="panel"><p>Администратору необходимо завершить обновление базы данных в панели управления.</p><a href="<?= e(url('admin/')) ?>">Управление</a></section>
