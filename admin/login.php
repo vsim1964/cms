@@ -37,7 +37,7 @@ try {
 page_start('Вход');
 ?>
 <section class="panel narrow">
-    <h1>Вход в CMS</h1>
+    <h1>Вход в CMS «<?= e(CMS_NAME) ?>»</h1>
     <?php if ($errorMessage): ?><p class="notice error" role="alert"><?= e($errorMessage) ?></p><?php endif; ?>
     <form method="post">
         <?= csrf_field() ?>

@@ -60,7 +60,7 @@ page_start('Установка');
 ?>
 <section class="panel narrow">
     <div class="eyebrow">Первоначальная настройка</div>
-    <h1>Установка CMS</h1>
+    <h1>Установка <?= e(CMS_NAME . ' ' . CMS_DISPLAY_VERSION) ?></h1>
     <p>Создайте независимый сайт и учётную запись администратора.</p>
     <ul>
         <?php foreach ($requirements as $name => $ok): ?>
@@ -87,7 +87,7 @@ page_start('Установка');
         <label for="admin_password">Пароль администратора</label><input id="admin_password" name="admin_password" type="password" required minlength="12" autocomplete="new-password">
         <small>Не менее 12 символов; для первого теста используйте латиницу.</small>
         <label for="confirm_password">Повторите пароль</label><input id="confirm_password" name="confirm_password" type="password" required minlength="12" autocomplete="new-password">
-        <button>Установить CMS</button>
+        <button>Установить <?= e(CMS_NAME) ?></button>
     </form>
     <?php endif; ?>
 </section>

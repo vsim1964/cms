@@ -69,11 +69,11 @@ function theme_public_state(): array
 {
     static $state=null;
     if($state!==null){return $state;}
-    $state=['key'=>'modern','site_name'=>'CMS','logo'=>'','config'=>theme_defaults()];
+    $state=['key'=>'modern','site_name'=>CMS_NAME,'logo'=>'','config'=>theme_defaults()];
     try{
         if(!installed()){return $state;}
         $settings=site_settings();
-        $state['site_name']=$settings['site_name']??'CMS';
+        $state['site_name']=$settings['site_name']??CMS_NAME;
         if(!materials_ready()){return $state;}
         $registry=theme_registry();
         $key=$settings['active_theme']??'modern';

@@ -13,7 +13,7 @@ declare(strict_types=1);
 </head>
 <body class="<?= $themed?'public-theme theme-'.e($state['key']):($admin?'admin-theme':'') ?>">
 <header class="topbar"><div class="wrap topbar-inner">
-<a class="brand" href="<?= e(url()) ?>"><?php if($themed&&$state['logo']!==''): ?><img class="site-logo" src="<?= e(url('logo.php')) ?>" alt=""><?php endif; ?><?= e($state['site_name']) ?><?php if(!$themed): ?> <span><?= e(CMS_VERSION) ?></span><?php endif; ?></a>
+<a class="brand" href="<?= e(url()) ?>"><?php if($themed&&$state['logo']!==''): ?><img class="site-logo" src="<?= e(url('logo.php')) ?>" alt=""><?php endif; ?><?= e($state['site_name']) ?><?php if(!$themed): ?> <span><?= e(CMS_DISPLAY_VERSION) ?></span><?php endif; ?></a>
 <nav><a href="<?= e(url()) ?>">Сайт</a><a href="<?= e(url('taxonomy.php')) ?>">Рубрики</a><a href="<?= e(url('views.php')) ?>">Представления</a><a href="<?= e(url('search.php')) ?>">Поиск</a><a href="<?= e(url('admin/')) ?>">Управление</a><?php if($admin&&$navUser): ?>
 <?php if(any_content_permission($navUser)): ?><a href="<?= e(url('admin/materials.php')) ?>">Материалы</a><?php endif; ?>
 <?php foreach(['manage_types'=>['Структура','types.php'],'manage_taxonomy'=>['Таксономия','taxonomy.php'],'manage_views'=>['Views','views.php'],'manage_blocks'=>['Блоки','blocks.php'],'manage_themes'=>['Оформление','themes.php']] as $permission=>$item): if(has_permission($navUser,$permission)): ?><a href="<?= e(url('admin/'.$item[1])) ?>"><?= e($item[0]) ?></a><?php endif;endforeach; ?>
