@@ -76,6 +76,11 @@ function update_schema(PDO $pdo): void
         if($version===9){
             apply_sql_file($pdo,'010_site.sql');
             $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(10)');
+            $version=10;
+        }
+        if($version===10){
+            apply_sql_file($pdo,'011_rich_editor.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(11)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

@@ -1,0 +1,157 @@
+<?php
+declare(strict_types=1);
+
+function rich_limit(): int { return 4 * 1024 * 1024; }
+
+function rich_document(string $html): DOMDocument
+{
+    if (!class_exists('DOMDocument')) {
+        throw new InvalidArgumentException('Включите расширение DOM в PHP для визуального редактора.');
+    }
+    if (strlen($html)>rich_limit() || preg_match('//u',$html)!==1) {
+        throw new InvalidArgumentException('Форматированный текст с изображениями должен занимать не более 4 МБ.');
+    }
+    $doc=new DOMDocument('1.0','UTF-8');
+    $previous=libxml_use_internal_errors(true);
+    try {
+        $ok=$doc->loadHTML('<!doctype html><html><head><meta charset="UTF-8"></head><body>'.$html.'</body></html>',LIBXML_NONET|LIBXML_COMPACT);
+        if(!$ok){throw new InvalidArgumentException('Не удалось обработать текст материала.');}
+    } finally { libxml_clear_errors();libxml_use_internal_errors($previous); }
+    return $doc;
+}
+
+function rich_link(string $href): bool
+{
+    if(strlen($href)>2048 || preg_match('/[\x00-\x20\x7f]/',$href)){return false;}
+    return filter_var($href,FILTER_VALIDATE_URL)!==false && in_array(strtolower((string)parse_url($href,PHP_URL_SCHEME)),['http','https'],true);
+}
+
+function rich_image(string $src): ?string
+{
+    if(strlen($src)>1500000||!preg_match('~\Adata:(image/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})\z~D',$src,$m)){return null;}
+    $raw=base64_decode($m[2],true);
+    if($raw===false||strlen($raw)>1048576){return null;}
+    $info=@getimagesizefromstring($raw);
+    if(!$info||($info['mime']??'')!==$m[1]||$info[0]>3000||$info[1]>3000){return null;}
+    return 'data:'.$m[1].';base64,'.base64_encode($raw);
+}
+
+function rich_classes(DOMElement $node,string $tag): array
+{
+    $valid=['rich-left','rich-center','rich-right','rich-justify','rich-epigraph','rich-img-left','rich-img-center','rich-img-right','rich-w25','rich-w50','rich-w75','rich-w100','rich-font-serif','rich-font-sans','rich-font-mono','rich-size-1','rich-size-2','rich-size-3','rich-size-4','rich-size-5','rich-size-6','rich-size-7'];
+    $classes=array_values(array_intersect(preg_split('/\s+/',$node->getAttribute('class'),-1,PREG_SPLIT_NO_EMPTY)?:[],$valid));
+    // Browser editing commands may generate inline styles. Convert only known values.
+    foreach(explode(';',$node->getAttribute('style')) as $declaration){
+        $parts=explode(':',$declaration,2);
+        if(count($parts)!==2){continue;}
+        $key=strtolower(trim($parts[0]));$value=strtolower(trim($parts[1]));
+        if($key==='text-align'&&in_array($value,['left','center','right','justify'],true)){$classes[]='rich-'.$value;}
+    }
+    $align=strtolower($node->getAttribute('align'));
+    if(in_array($align,['left','center','right','justify'],true)){$classes[]='rich-'.$align;}
+    if(strtolower($node->tagName)==='font'){
+        $size=$node->getAttribute('size');
+        if(preg_match('/\A[1-7]\z/D',$size)){$classes[]='rich-size-'.$size;}
+        $face=strtolower($node->getAttribute('face'));
+        $font=match($face){'georgia','times new roman','serif'=>'serif','arial','helvetica','sans-serif'=>'sans','courier new','monospace'=>'mono',default=>''};
+        if($font!==''){$classes[]='rich-font-'.$font;}
+    }
+    if(!in_array($tag,['figure','img'],true)){$classes=array_filter($classes,fn($c)=>!str_starts_with($c,'rich-img-')&&!str_starts_with($c,'rich-w'));}
+    if($tag!=='blockquote'){$classes=array_filter($classes,fn($c)=>$c!=='rich-epigraph');}
+    return array_values(array_unique($classes));
+}
+
+function rich_node(DOMNode $node,int $depth,int &$count,int &$images): string
+{
+    if(++$count>50000||$depth>80){throw new InvalidArgumentException('Слишком сложная структура текста.');}
+    if($node instanceof DOMText){return e($node->nodeValue);}
+    if(!$node instanceof DOMElement){return '';}
+    $original=strtolower($node->tagName);
+    // Never preserve children of executable, foreign or raw-text elements.
+    if(in_array($original,['script','style','iframe','object','embed','svg','math','template','noscript','textarea','xmp','plaintext','head','title','link','meta','form','input','button','select','video','audio','canvas'],true)){return '';}
+    $tag=match($original){'b'=>'strong','i'=>'em','strike'=>'s','font'=>'span','center'=>'div',default=>$original};
+    $allowed=['p','div','br','h2','h3','h4','strong','em','u','s','sub','sup','span','blockquote','pre','code','ul','ol','li','hr','a','table','thead','tbody','tfoot','tr','td','th','caption','figure','figcaption','img'];
+    $attrs='';
+    if($tag==='img'){
+        $src=rich_image($node->getAttribute('src'));
+        if($src===null){throw new InvalidArgumentException('Недопустимое изображение внутри текста. Вставляйте файлы через кнопку «Фото» (до 1 МБ после обработки).');}
+        if(++$images>12){throw new InvalidArgumentException('В одном материале допускается до 12 встроенных изображений.');}
+        $attrs=' src="'.e($src).'" alt="'.e($node->getAttribute('alt')).'"';
+    }
+    if($tag==='a'){
+        $href=$node->getAttribute('href');
+        if(!rich_link($href)){$tag='span';}
+        else{$attrs=' href="'.e($href).'" rel="noopener noreferrer"';}
+    }
+    if(in_array($tag,['td','th'],true)){
+        foreach(['colspan','rowspan'] as $attribute){
+            $v=$node->getAttribute($attribute);
+            if(preg_match('/\A(?:[1-9]|[12][0-9]|30)\z/D',$v)){$attrs.=' '.$attribute.'="'.$v.'"';}
+        }
+    }
+    $classes=rich_classes($node,$tag);
+    if($original==='center'){$classes[]='rich-center';}
+    if($classes){$attrs.=' class="'.e(implode(' ',array_unique($classes))).'"';}
+    if(in_array($tag,['img','br','hr'],true)){return '<'.$tag.$attrs.'>';}
+    $children='';
+    foreach($node->childNodes as $child){$children.=rich_node($child,$depth+1,$count,$images);}
+    if(!in_array($tag,$allowed,true)){return $children;}
+    return '<'.$tag.$attrs.'>'.$children.'</'.$tag.'>';
+}
+
+function rich_clean(string $html): string
+{
+    $doc=rich_document($html);$body=$doc->getElementsByTagName('body')->item(0);$result='';$count=0;$images=0;
+    if($body){foreach($body->childNodes as $child){$result.=rich_node($child,0,$count,$images);}}
+    if(strlen($result)>rich_limit()){throw new InvalidArgumentException('Объём форматированного текста превышает 4 МБ.');}
+    return $result;
+}
+
+function rich_text_node(DOMNode $node,int $depth=0): string
+{
+    if($depth>80){return '';}
+    if($node instanceof DOMText){return $node->nodeValue;}
+    if(!$node instanceof DOMElement){return '';}
+    $tag=strtolower($node->tagName);
+    if($tag==='br'){return "\n";}
+    if($tag==='img'){return $node->getAttribute('alt').' ';}
+    $text='';
+    foreach($node->childNodes as $child){$text.=rich_text_node($child,$depth+1);}
+    if(in_array($tag,['td','th'],true)){return $text.' ';}
+    return $text.(in_array($tag,['p','div','h2','h3','h4','blockquote','li','tr','figure','figcaption','pre','hr'],true)?"\n":'');
+}
+
+function rich_plain(string $clean): string
+{
+    $doc=rich_document($clean);$body=$doc->getElementsByTagName('body')->item(0);
+    return $body?trim(str_replace("\u{00a0}",' ',rich_text_node($body))):'';
+}
+
+function plain_to_rich(string $text): string
+{
+    return $text===''?'':'<p>'.str_replace("\n",'<br>',e(str_replace(["\r\n","\r"],"\n",$text))).'</p>';
+}
+
+function rich_load(int $id): ?string
+{
+    if(!$id){return null;}
+    $q=database()->prepare('SELECT html FROM cms_rich_materials WHERE material_id=?');$q->execute([$id]);
+    $raw=$q->fetchColumn();
+    return $raw===false?null:(string)$raw;
+}
+
+function rich_save(PDO $pdo,int $id,string $html): void
+{
+    $q=$pdo->prepare('INSERT INTO cms_rich_materials(material_id,html) VALUES(?,?) ON DUPLICATE KEY UPDATE html=VALUES(html)');
+    $q->execute([$id,$html]);
+}
+
+function render_article_body(array $row): void
+{
+    $html=rich_load((int)$row['id']);
+    if($html!==null){
+        try{$clean=rich_clean($html);echo '<div class="article-body rich-content">'.$clean.'</div>';return;}
+        catch(Throwable $error){error_log('CMS rich rendering: '.get_class($error));}
+    }
+    if(trim($row['body'])!==''){echo '<div class="article-body">'.e($row['body']).'</div>';}
+}

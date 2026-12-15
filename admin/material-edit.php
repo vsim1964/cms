@@ -15,6 +15,7 @@ try {
     }
     $data = $row ?: ['title'=>'','body'=>'','material_date'=>date('Y-m-d'),'status'=>'draft'];
     $oldImage = $row['image_name'] ?? null;
+    $richHtml = $id ? rich_load($id) : null;
     if (!$id && !isset($_GET['type'])) { redirect('admin/material-create.php'); }
     $type = $id ? content_type_for_material($id) : content_type(material_id($_GET['type'] ?? ''));
     if (!$type) { not_found(); }
@@ -37,7 +38,17 @@ try {
                 'status'=>post_string('status'),
             ];
             if(!$canPublish&&$data['status']!=='draft'){access_denied();}
-            $errors = validate_material($data);
+            if(post_string('rich_mode')==='1'){
+                try{
+                    if(!is_string($_POST['rich_html']??null)){throw new InvalidArgumentException('Текст редактора не передан.');}
+                    $richHtml=rich_clean($_POST['rich_html']);
+                    $data['body']=rich_plain($richHtml);
+                    $data['rich_html']=$richHtml;
+                }catch(InvalidArgumentException $error){$errors[]=$error->getMessage();}
+            }elseif($richHtml!==null){
+                $errors[]='Для изменения форматированного материала нужен работающий визуальный редактор. Включите JavaScript и PHP DOM.';
+            }
+            $errors = array_merge($errors,validate_material($data));
             [$values,$fieldErrors] = submitted_fields($definitions,$_POST['custom'] ?? [],$id);
             $errors = array_merge($errors,$fieldErrors);
             if(post_string('form_complete')!=='1'){
@@ -79,8 +90,7 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <form method="post" enctype="multipart/form-data">
 <?= csrf_field() ?>
 <label for="title">Заголовок</label><input id="title" name="title" required maxlength="255" value="<?= e($data['title']) ?>">
-<label for="body">Текст</label><textarea id="body" name="body" rows="10"><?= e($data['body']) ?></textarea>
-<small>Обычный текст; переносы строк сохраняются. Визуальный редактор пока не предусмотрен.</small>
+<?php render_rich_editor($data['body'],$richHtml); ?>
 <div class="fields"><div><label for="material_date">Дата материала</label><input id="material_date" name="material_date" type="date" required value="<?= e($data['material_date']) ?>"></div>
 <div><label for="status">Статус</label><select id="status" name="status"><option value="draft" <?= $data['status']==='draft'?'selected':'' ?>>Черновик</option><?php if($canPublish): ?><option value="published" <?= $data['status']==='published'?'selected':'' ?>>Опубликован</option><?php endif; ?></select></div></div>
 <label for="image">Изображение</label>
@@ -93,4 +103,5 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <div class="form-actions"><button>Сохранить</button><a href="<?= e(url('admin/materials.php')) ?>">Отмена</a></div>
 </form>
 </section>
-<script src="<?= e(url('assets/js/references.js')) ?>" defer></script><?php page_end(); ?>
+<script src="<?= e(url('assets/js/references.js')) ?>" defer></script>
+<script src="<?= e(url('assets/js/rich-editor.js')) ?>" defer></script><?php page_end(); ?>

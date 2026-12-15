@@ -148,6 +148,7 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
         }elseif(!has_permission($actor,'create',$typeId)){throw new InvalidArgumentException('Нет разрешения на создание материала.');}
         if($data['status']==='published'&&!has_permission($actor,'publish',$typeId)){throw new InvalidArgumentException('Нет разрешения на публикацию.');}
         $saved=material_save($id,$data,$image,$author);
+        if(array_key_exists('rich_html',$data)){rich_save($pdo,$saved,$data['rich_html']);}
         if (!$id) {
             $pdo->prepare('INSERT INTO cms_material_type_map (material_id,type_id) VALUES (?,?)')->execute([$saved,$typeId]);
         }

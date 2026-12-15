@@ -52,3 +52,6 @@ cd CMS
 find . -name '*.php' -not -path './.git/*' -not -path './config/local.php' -print0 | xargs -0 -n1 /c/xampp/php/php.exe -l
 /c/xampp/php/php.exe tests/unit.php
 ```
+
+## Версия 1.1 — отдельная приёмка
+Историческая инструкция 1.0 выше относится к схеме 10. Для текущей версии см. [проверку визуального редактора](TESTING-1.1.md).

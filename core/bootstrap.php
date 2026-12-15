@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-const CMS_VERSION = '1.0.0';
+const CMS_VERSION = '1.1.0';
 const CMS_NAME = 'Арзамас';
-const CMS_DISPLAY_VERSION = '1.0';
-const CMS_SCHEMA_VERSION = 10;
+const CMS_DISPLAY_VERSION = '1.1';
+const CMS_SCHEMA_VERSION = 11;
 const CMS_ROOT = __DIR__ . '/..';
 const CMS_CONFIG = CMS_ROOT . '/config/local.php';
 
@@ -15,6 +15,8 @@ require_once __DIR__ . '/view.php';
 require_once __DIR__ . '/migrations.php';
 require_once CMS_ROOT . '/modules/materials/model.php';
 require_once CMS_ROOT . '/modules/materials/images.php';
+require_once CMS_ROOT . '/modules/materials/rich.php';
+require_once CMS_ROOT . '/modules/materials/editor.php';
 require_once CMS_ROOT . '/modules/types/model.php';
 require_once CMS_ROOT . '/modules/types/view.php';
 require_once CMS_ROOT . '/modules/taxonomy/model.php';
@@ -37,7 +39,7 @@ header('Content-Type: text/html; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
 
 function installed(): bool
 {

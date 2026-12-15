@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Full logical snapshot, not executable SQL or an archive of PHP code.
 function backup_tables(): array
 {
-    return ['cms_schema_migrations','cms_settings','cms_users','cms_login_attempts','cms_materials','cms_content_types','cms_content_fields','cms_material_type_map','cms_field_values','cms_vocabularies','cms_terms','cms_type_vocabularies','cms_material_terms','cms_views','cms_reference_fields','cms_material_references','cms_blocks','cms_theme_settings','cms_roles','cms_role_permissions','cms_role_type_permissions','cms_user_roles','cms_user_state','cms_aliases','cms_menus','cms_menu_items'];
+    return ['cms_schema_migrations','cms_settings','cms_users','cms_login_attempts','cms_materials','cms_content_types','cms_content_fields','cms_material_type_map','cms_field_values','cms_vocabularies','cms_terms','cms_type_vocabularies','cms_material_terms','cms_views','cms_reference_fields','cms_material_references','cms_blocks','cms_theme_settings','cms_roles','cms_role_permissions','cms_role_type_permissions','cms_user_roles','cms_user_state','cms_aliases','cms_menus','cms_menu_items','cms_rich_materials'];
 }
 function backup_limit(): int{return 32*1024*1024;}
 
@@ -80,6 +80,12 @@ function backup_read(string $filename): array
     if($json===false){throw new InvalidArgumentException('Не удалось прочитать резервную копию.');}
     $data=json_decode($json,true,512,JSON_THROW_ON_ERROR|JSON_BIGINT_AS_STRING);
     unset($json);
+    // The only schema-11 change is a new table. A schema-10 snapshot can be upgraded without modifying any prior row.
+    if(is_array($data)&&($data['format']??null)==='cms-snapshot-v1'&&($data['schema']??null)===10&&CMS_SCHEMA_VERSION===11&&is_array($data['tables']??null)&&!array_key_exists('cms_rich_materials',$data['tables'])&&is_array($data['tables']['cms_schema_migrations']??null)&&in_array(10,array_map('intval',array_column($data['tables']['cms_schema_migrations'],'version')),true)){
+        $data['tables']['cms_rich_materials']=[];
+        $data['tables']['cms_schema_migrations'][]=['version'=>11,'applied_at'=>gmdate('Y-m-d H:i:s')];
+        $data['schema']=11;
+    }
     if(!is_array($data)||($data['format']??null)!=='cms-snapshot-v1'||($data['schema']??null)!==CMS_SCHEMA_VERSION||!is_array($data['tables']??null)||!is_array($data['files']??null)){throw new InvalidArgumentException('Неподдерживаемый формат или версия схемы.');}
     $tables=$data['tables'];
     if(count($tables)!==count(backup_tables())||array_diff(backup_tables(),array_keys($tables))){throw new InvalidArgumentException('Неполный набор таблиц.');}
@@ -99,6 +105,11 @@ function backup_read(string $filename): array
         $info=$raw===false?false:@getimagesizefromstring($raw);
         if($raw===false||strlen($raw)>5*1024*1024||!hash_equals($file['sha256'],hash('sha256',$raw))||!$info||($info['mime']??'')!==$mime||$info[0]>10000||$info[1]>10000){throw new InvalidArgumentException('Повреждённое изображение: '.$name);}
     }
+    foreach($data['tables']['cms_rich_materials'] as &$richRow){
+        if(!is_string($richRow['html']??null)){throw new InvalidArgumentException('Некорректный форматированный материал в копии.');}
+        $richRow['html']=rich_clean($richRow['html']);
+    }
+    unset($richRow);
     $data['tables']['cms_terms']=backup_parent_order($tables['cms_terms'],'vocabulary_id');
     $data['tables']['cms_menu_items']=backup_parent_order($tables['cms_menu_items'],'menu_id');
     return $data;

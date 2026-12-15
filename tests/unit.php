@@ -5,6 +5,7 @@ require __DIR__ . '/../core/http.php';
 require __DIR__ . '/../core/database.php';
 require __DIR__ . '/../modules/materials/model.php';
 require __DIR__ . '/../modules/materials/images.php';
+require __DIR__ . '/../modules/materials/rich.php';
 const CMS_ROOT = __DIR__ . '/..';
 require __DIR__ . '/../modules/types/model.php';
 require __DIR__ . '/../modules/taxonomy/model.php';
@@ -133,8 +134,21 @@ check(valid_alias('library/books_2026')&&!valid_alias('admin/books')&&!valid_ali
 check(valid_external_link('https://example.org/a')&&!valid_external_link('javascript:alert(1)')&&!valid_external_link('file:///tmp/x'),'external link validation');
 $items=[['id'=>1,'parent_id'=>null],['id'=>2,'parent_id'=>1],['id'=>3,'parent_id'=>2]];
 check(menu_valid_parent($items,3,1)&&!menu_valid_parent($items,1,3)&&!menu_valid_parent($items,1,99),'menu cycle prevention');
-check(count(backup_tables())===26&&count(array_unique(backup_tables()))===26,'backup table allowlist');
+check(count(backup_tables())===27&&count(array_unique(backup_tables()))===27,'backup table allowlist');
 $ordered=backup_parent_order([['id'=>2,'vocabulary_id'=>1,'parent_id'=>1],['id'=>1,'vocabulary_id'=>1,'parent_id'=>null]],'vocabulary_id');
 check(array_column($ordered,'id')===[1,2],'restore parent order');
 try{backup_parent_order([['id'=>1,'menu_id'=>1,'parent_id'=>2],['id'=>2,'menu_id'=>1,'parent_id'=>1]],'menu_id');check(false,'cyclic backup accepted');}catch(InvalidArgumentException $e){check(true,'cyclic backup rejected');}
+check(rich_link('https://example.org/page')&&!rich_link('javascript:alert(1)')&&!rich_link('https://example.org/a b'),'rich link schemes');
+check(plain_to_rich('<b>Текст</b>')==='<p>&lt;b&gt;Текст&lt;/b&gt;</p>','legacy text escaping');
+if(class_exists('DOMDocument')){
+    $clean=rich_clean('<p style="text-align:center;color:red" onclick="alert(1)"><b>Текст</b> <i>курсив</i></p><script>alert(1)</script><a href="javascript:alert(2)">ссылка</a><svg><script>alert(3)</script></svg>');
+    check(str_contains($clean,'class="rich-center"')&&str_contains($clean,'<strong>Текст</strong>')&&str_contains($clean,'<em>курсив</em>'),'rich formatting');
+    check(!preg_match('/script|onclick|javascript:|style=|<svg/i',$clean),'reject executable content');
+    check(rich_plain('<p>Первый</p><p>Второй</p>')==="Первый\nВторой",'rich plain search text');
+    check(str_contains(rich_clean('<table><tr><td colspan="2">А</td></tr></table>'),'<td colspan="2">А</td>'),'rich table');
+    check(str_contains(rich_clean('<blockquote class="rich-epigraph">Цитата</blockquote>'),'rich-epigraph'),'epigraph');
+    $png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
+    check(rich_image($png)!==null&&rich_image('data:image/svg+xml;base64,PHN2Zz4=')===null,'inline raster only');
+    try{rich_clean('<img src="https://example.org/photo.png" onerror="alert(1)">');check(false,'external image rejected');}catch(InvalidArgumentException $e){check(true,'external image rejected');}
+}else{echo "SKIP: rich DOM tests require PHP DOM.\n";}
 echo "All unit checks passed.\n";
