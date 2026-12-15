@@ -112,6 +112,45 @@ async function imageData(f){
   if(out.length>1398100)throw Error("Не удалось уменьшить фото до 1 МБ. Уменьшите его отдельно.");
   return out;
 }
+const svgFile=box.querySelector("[data-rich-svg-file]"),svgDialog=box.querySelector("[data-rich-svg-dialog]"),svgSource=svgDialog.querySelector("[data-svg-source]"),svgError=svgDialog.querySelector("[data-svg-error]"),svgOK=svgDialog.querySelector("[data-svg-ok]"),svgCancel=svgDialog.querySelector("[data-svg-cancel]");
+function svgMessage(s=""){svgError.textContent=s;svgError.hidden=!s;}
+async function checkedSVG(source){
+  if(!source.trim()||new Blob([source]).size>512*1024)throw Error("SVG должен содержать код UTF-8 объёмом до 512 КБ.");
+  if(surface.querySelectorAll("img").length>=12)throw Error("Не более 12 изображений в материале.");
+  const request=new URLSearchParams({csrf:form.querySelector('input[name="csrf"]').value,svg:source});
+  const response=await fetch(svgDialog.dataset.svgUrl,{method:"POST",credentials:"same-origin",cache:"no-store",body:request});
+  let data;try{data=await response.json();}catch{throw Error("Сервер не принял SVG. Обновите страницу и повторите.");}
+  if(!response.ok||typeof data.src!=="string")throw Error(data.error||"SVG отклонён сервером.");
+  if(!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(data.src))throw Error("Некорректный ответ сервера.");
+  return data.src;
+}
+async function insertCheckedSVG(src){
+  const opts=await photoOptions();if(!opts)return;
+  if(new Blob([surface.innerHTML,src]).size>4*1024*1024-2048)throw Error("Текст вместе с изображениями должен занимать не более 4 МБ.");
+  insert('<figure class="'+opts.cls+'"><img src="'+src+'" alt="'+escape(opts.alt)+'">'+(opts.caption?'<figcaption>'+escape(opts.caption)+'</figcaption>':'')+'</figure><p><br></p>');
+  tell("Проверенное векторное изображение вставлено.");
+}
+svgFile.addEventListener("change",async()=>{
+  const f=svgFile.files[0];svgFile.value="";if(!f||busy)return;
+  busy=true;
+  try{
+    if(!/\.svg$/i.test(f.name)||f.size>512*1024)throw Error("Выберите файл .svg до 512 КБ.");
+    const source=new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer());
+    const src=await checkedSVG(source);await insertCheckedSVG(src);
+  }catch(e){tell(e.message||"Не удалось вставить SVG.");}finally{busy=false;}
+});
+svgCancel.addEventListener("click",()=>{if(!busy)svgDialog.close();});
+svgDialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
+svgOK.addEventListener("click",async()=>{
+  if(busy)return;
+  busy=true;svgOK.disabled=true;svgCancel.disabled=true;svgMessage();
+  try{
+    const src=await checkedSVG(svgSource.value);
+    svgDialog.close();
+    await insertCheckedSVG(src);
+  }catch(e){if(svgDialog.open)svgMessage(e.message||"SVG отклонён.");else tell(e.message||"Не удалось вставить SVG.");}
+  finally{busy=false;svgOK.disabled=false;svgCancel.disabled=false;}
+});
 file.addEventListener("change",async()=>{
   const f=file.files[0];file.value="";if(!f)return;
   busy=true;try{
@@ -119,7 +158,7 @@ file.addEventListener("change",async()=>{
     const src=await imageData(f),opts=await photoOptions();if(!opts)return;
     if(new Blob([surface.innerHTML,src]).size>4*1024*1024-2048)throw Error("Текст вместе с изображениями должен занимать не более 4 МБ.");
     insert('<figure class="'+opts.cls+'"><img src="'+src+'" alt="'+escape(opts.alt)+'">'+(opts.caption?'<figcaption>'+escape(opts.caption)+'</figcaption>':'')+'</figure><p><br></p>');
-    tell("Фото вставлено. Для изменения размера и обтекания щёлкните по нему и нажмите «Настроить фото».");
+    tell("Фото вставлено. Для изменения размера и обтекания щёлкните по нему и нажмите «Настроить изображение».");
   }catch(e){tell(e.message||"Ошибка загрузки изображения.");}finally{busy=false;}
 });
 
@@ -236,6 +275,7 @@ surface.addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault()
 
 box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(busy){tell("Дождитесь завершения обработки изображения.");return;}
   if(b.dataset.menuToggle){remember();toggleMenu(b);return;}
   const chosenColor=b.dataset.color||(b.dataset.action==="custom-color"?toolbar.querySelector("[data-custom-color]").value:null);
   closeMenu();
@@ -248,6 +288,8 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   else if(a==="table")dimensions();
   else if(["row-add","col-add","row-del","col-del","table-del"].includes(a))tableAction(a);
   else if(a==="image"){remember();file.click();}
+  else if(a==="svg-file"){remember();svgFile.click();}
+  else if(a==="svg-code"){remember();svgSource.value="";svgMessage();svgDialog.showModal();svgSource.focus();}
   else if(a==="image-edit"||a==="image-del"){
     if(!selected||!inside(selected)){tell("Сначала щёлкните по фотографии.");return;}
     if(a==="image-del"){selected.remove();pickFigure(null);range=null;return;}
@@ -256,7 +298,7 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
 });
 surface.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contains("rich-expanded"))box.querySelector('[data-action="expand"]').click();});
 form.addEventListener("submit",e=>{
-  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open){e.preventDefault();tell("Сначала завершите работу с открытым окном редактора.");return;}
+  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open){e.preventDefault();tell("Сначала завершите работу с открытым окном редактора.");return;}
   pickFigure(null);const content=surface.innerHTML;
   if(new Blob([content]).size>4*1024*1024){e.preventDefault();tell("Текст с изображениями превышает 4 МБ.");return;}
   html.value=content;plain.value=surface.innerText;mode.value="1";

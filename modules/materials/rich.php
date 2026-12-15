@@ -34,6 +34,12 @@ function rich_material_target(string $href): int
 
 function rich_image(string $src): ?string
 {
+    if(str_starts_with($src,'data:image/svg+xml;base64,')){
+        if(strlen($src)>700000){return null;}
+        $raw=base64_decode(substr($src,strlen('data:image/svg+xml;base64,')),true);
+        if($raw===false){return null;}
+        try{return svg_data_uri($raw);}catch(InvalidArgumentException $error){return null;}
+    }
     if(strlen($src)>1500000||!preg_match('~\Adata:(image/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})\z~D',$src,$m)){return null;}
     $raw=base64_decode($m[2],true);
     if($raw===false||strlen($raw)>1048576){return null;}
@@ -101,7 +107,7 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images,bool $publi
     $attrs='';
     if($tag==='img'){
         $src=rich_image($node->getAttribute('src'));
-        if($src===null){throw new InvalidArgumentException('Недопустимое изображение внутри текста. Вставляйте файлы через кнопку «Фото» (до 1 МБ после обработки).');}
+        if($src===null){throw new InvalidArgumentException('Недопустимое изображение внутри текста. Используйте меню «Изображения» (растровые до 1 МБ, безопасные SVG до 512 КБ).');}
         if(++$images>12){throw new InvalidArgumentException('В одном материале допускается до 12 встроенных изображений.');}
         $attrs=' src="'.e($src).'" alt="'.e($node->getAttribute('alt')).'"';
     }

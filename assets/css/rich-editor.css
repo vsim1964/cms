@@ -84,3 +84,6 @@
 .rich-link-dialog [data-link-chosen]{overflow-wrap:anywhere;margin:8px 0}
 .rich-link-dialog [data-link-error]{margin-top:12px}
 .rich-surface a{cursor:text}
+
+.rich-svg-dialog{width:min(760px,calc(100% - 32px))}
+.rich-svg-dialog textarea{font-family:monospace;line-height:1.4;white-space:pre;overflow:auto;min-height:240px}

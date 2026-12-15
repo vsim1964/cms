@@ -5,6 +5,7 @@ require __DIR__ . '/../core/http.php';
 require __DIR__ . '/../core/database.php';
 require __DIR__ . '/../modules/materials/model.php';
 require __DIR__ . '/../modules/materials/images.php';
+require __DIR__ . '/../modules/materials/svg.php';
 require __DIR__ . '/../modules/materials/rich.php';
 const CMS_ROOT = __DIR__ . '/..';
 require __DIR__ . '/../modules/types/model.php';
@@ -155,7 +156,35 @@ if(class_exists('DOMDocument')){
     check(str_contains(rich_clean('<table><tr><td colspan="2">А</td></tr></table>'),'<td colspan="2">А</td>'),'rich table');
     check(str_contains(rich_clean('<blockquote class="rich-epigraph">Цитата</blockquote>'),'rich-epigraph'),'epigraph');
     $png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
-    check(rich_image($png)!==null&&rich_image('data:image/svg+xml;base64,PHN2Zz4=')===null,'inline raster only');
+    check(rich_image($png)!==null&&rich_image('data:image/svg+xml;base64,PHN2Zz4=')===null,'raster and invalid SVG validation');
+    $svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#333"/></marker><linearGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ccc"/></linearGradient></defs><rect x="2" y="2" width="100" height="60" fill="url(#g)"/><line x1="0" y1="0" x2="90" y2="40" marker-end="url(#arrow)"/><text x="10" y="30" style="font-size:14px;fill:#222">Схема &amp; текст</text></svg>';
+    $cleanSvg=svg_clean($svg);$svgURI=svg_data_uri($svg);
+    check(svg_clean($cleanSvg)===$cleanSvg&&rich_image($svgURI)===$svgURI,'safe SVG round trip');
+    check(str_contains($cleanSvg,'Схема &amp; текст')&&str_contains($cleanSvg,'marker-end="url(#arrow)"')&&!str_contains($cleanSvg,'style='),'SVG text and markers');
+    check(str_contains(rich_clean('<figure><img src="'.$svgURI.'" alt="Схема"></figure>'),$svgURI),'inline SVG survives HTML filter');
+    foreach([
+        '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div>HTML</div></foreignObject></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.org/a.png"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://example.org/a)"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><style>rect {fill:red}</style></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><animate attributeName="x"/></svg>',
+        '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg>&x;</svg>',
+        '<?xml-stylesheet href="https://example.org/style.css"?><svg/>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><defs><marker id="m"><path d="M0 0" marker-end="url(#m)"/></marker></defs></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><use href="#x"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><g xmlns="urn:other"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="10000000"/>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1e000999 0"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><defs><marker id="a"/></defs><g marker-end="url(#a)"><path d="M0 0 L1 1"/></g></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" xml:base="https://example.org/"/>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(#missing)"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(https://example.org/a)"/></svg>'
+    ] as $badSvg){
+        try{svg_clean($badSvg);check(false,'unsafe SVG accepted');}catch(InvalidArgumentException $e){check(true,'unsafe SVG rejected');}
+        check(rich_image('data:image/svg+xml;base64,'.base64_encode($badSvg))===null,'unsafe SVG rejected by HTML filter');
+    }
     try{rich_clean('<img src="https://example.org/photo.png" onerror="alert(1)">');check(false,'external image rejected');}catch(InvalidArgumentException $e){check(true,'external image rejected');}
 }else{echo "SKIP: rich DOM tests require PHP DOM.\n";}
 echo "All unit checks passed.\n";
