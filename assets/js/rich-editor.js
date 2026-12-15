@@ -33,13 +33,13 @@ function releaseImagePosition(){
   if(validRange(imagePosition)){range=imagePosition.cloneRange();}
   imagePosition=null;
 }
-function insertImageAtPosition(src,opts){
+function insertBlockAtPosition(block){
   if(!validRange(imagePosition)){throw Error("Место вставки утрачено. Поставьте курсор в текст и повторите вставку.");}
   const target=imagePosition.cloneRange();
   const node=target.startContainer;
   const element=node.nodeType===1?node:node.parentElement;
   // Do not nest a new figure inside an existing figure or split a table row.
-  const currentFigure=element.closest("figure");
+  const currentFigure=element.closest(".rich-gallery")||element.closest("figure");
   if(currentFigure&&inside(currentFigure))target.setStartAfter(currentFigure);
   else if(element.matches("table,thead,tbody,tfoot,tr,ul,ol")){
     const structural=element.closest("table,ul,ol");
@@ -50,20 +50,23 @@ function insertImageAtPosition(src,opts){
   const at=start.nodeType===1?start:start.parentElement;
   const container=at.closest("td,th,li,blockquote")||surface;
   if(!inside(container)||!container.contains(start))throw Error("Поставьте курсор в обычный текст.");
-  const figure=document.createElement("figure");figure.className=opts.cls;
-  const img=document.createElement("img");img.src=src;img.alt=opts.alt;figure.append(img);
-  if(opts.caption){const caption=document.createElement("figcaption");caption.textContent=opts.caption;figure.append(caption);}
   // Split only the containing editable region at the bookmarked caret.
   // Range extraction retains formatting and all text after the caret.
   const tailRange=target.cloneRange();tailRange.setEnd(container,container.childNodes.length);
   const tail=tailRange.extractContents();
   const next=document.createElement("p");next.append(document.createElement("br"));
-  container.append(figure,next,tail);
+  container.append(block,next,tail);
   imagePosition=null;
   const caret=document.createRange();caret.setStart(next,0);caret.collapse(true);
   range=caret.cloneRange();surface.focus({preventScroll:true});
   const sel=getSelection();sel.removeAllRanges();sel.addRange(caret);
-  figure.scrollIntoView({block:"nearest",inline:"nearest"});
+  block.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function insertImageAtPosition(src,opts){
+  const figure=document.createElement("figure");figure.className=opts.cls;
+  const img=document.createElement("img");img.src=src;img.alt=opts.alt;figure.append(img);
+  if(opts.caption){const caption=document.createElement("figcaption");caption.textContent=opts.caption;figure.append(caption);}
+  insertBlockAtPosition(figure);
 }
 function command(cmd,value=null){
   restore();
@@ -258,9 +261,9 @@ for(const chooser of [file,svgFile])chooser.addEventListener("cancel",releaseIma
 surface.addEventListener("pointerdown",()=>{if(!busy&&!svgDialog.open)releaseImagePosition();});
 surface.addEventListener("keydown",()=>{if(!busy&&!svgDialog.open)releaseImagePosition();});
 function svgMessage(s=""){svgError.textContent=s;svgError.hidden=!s;}
-async function checkedSVG(source){
+async function checkedSVG(source,checkCount=true){
   if(!source.trim()||new Blob([source]).size>512*1024)throw Error("SVG должен содержать код UTF-8 объёмом до 512 КБ.");
-  if(surface.querySelectorAll("img").length>=12)throw Error("Не более 12 изображений в материале.");
+  if(checkCount&&surface.querySelectorAll("img").length>=12)throw Error("Не более 12 изображений в материале.");
   const request=new URLSearchParams({csrf:form.querySelector('input[name="csrf"]').value,svg:source});
   const response=await fetch(svgDialog.dataset.svgUrl,{method:"POST",credentials:"same-origin",cache:"no-store",body:request});
   let data;try{data=await response.json();}catch{throw Error("Сервер не принял SVG. Обновите страницу и повторите.");}
@@ -418,6 +421,115 @@ linkDialog.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==
 linkDialog.addEventListener("close",()=>{stopLinkSearch();if(linkDialog.returnValue!=="ok"&&linkRange&&inside(linkRange.commonAncestorContainer)){range=linkRange;restore();}linkOriginal=null;linkRange=null;linkDialog.returnValue="";});
 surface.addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault();});
 
+const galleryDialog=box.querySelector("[data-gallery-dialog]"),galleryLayout=galleryDialog.querySelector("[data-gallery-layout]"),galleryFiles=galleryDialog.querySelector("[data-gallery-files]"),galleryOriginal=galleryDialog.querySelector("[data-gallery-original]"),galleryItems=galleryDialog.querySelector("[data-gallery-items]"),galleryProgress=galleryDialog.querySelector("[data-gallery-progress]"),galleryError=galleryDialog.querySelector("[data-gallery-error]"),galleryOK=galleryDialog.querySelector("[data-gallery-ok]"),galleryCancel=galleryDialog.querySelector("[data-gallery-cancel]");
+let galleryTarget=null,galleryEntries=[],galleryLoading=false;
+function galleryMessage(message=""){galleryError.textContent=message;galleryError.hidden=!message;}
+function currentGallery(){
+  const found=selected?.closest(".rich-gallery")||selectionElement()?.closest(".rich-gallery");
+  return found&&inside(found)?found:null;
+}
+function galleryButton(label,handler,disabled=false){
+  const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.disabled=disabled;b.addEventListener("click",handler);return b;
+}
+function galleryBaseCount(){return surface.querySelectorAll("img").length-(galleryTarget?.querySelectorAll("img").length||0);}
+function galleryRender(){
+  galleryItems.replaceChildren();
+  galleryEntries.forEach((entry,i)=>{
+    const row=document.createElement("div");row.className="rich-gallery-entry";
+    const preview=document.createElement("img");preview.src=entry.figure.querySelector("img").getAttribute("src");preview.alt="";
+    const fields=document.createElement("div");
+    const makeField=(label,value,max,change)=>{
+      const l=document.createElement("label");l.textContent=label;
+      const input=document.createElement("input");input.type="text";input.maxLength=max;input.value=value;input.disabled=galleryLoading;
+      input.addEventListener("input",()=>change(input.value));l.append(input);fields.append(l);
+    };
+    makeField("Подпись "+(i+1),entry.caption,1000,v=>{entry.caption=v;});
+    makeField("Описание изображения",entry.alt,500,v=>{entry.alt=v;});
+    const controls=document.createElement("div");controls.className="rich-gallery-entry-controls";
+    const move=delta=>{const j=i+delta;if(j<0||j>=galleryEntries.length)return;[galleryEntries[i],galleryEntries[j]]=[galleryEntries[j],galleryEntries[i]];galleryRender();};
+    controls.append(galleryButton("↑",()=>move(-1),galleryLoading||i===0),galleryButton("↓",()=>move(1),galleryLoading||i===galleryEntries.length-1),galleryButton("Удалить",()=>{galleryEntries.splice(i,1);galleryRender();},galleryLoading));
+    controls.children[0].setAttribute("aria-label","Переместить изображение "+(i+1)+" раньше");
+    controls.children[1].setAttribute("aria-label","Переместить изображение "+(i+1)+" позже");
+    fields.append(controls);row.append(preview,fields);galleryItems.append(row);
+  });
+  galleryProgress.textContent="В галерее: "+galleryEntries.length+". В материале: "+(galleryBaseCount()+galleryEntries.length)+" из 12.";
+  galleryOK.disabled=galleryLoading||galleryEntries.length<(galleryTarget?1:2);
+}
+function gallerySetLoading(on){
+  galleryLoading=on;busy=on;galleryFiles.disabled=on;galleryLayout.disabled=on;galleryOriginal.disabled=on;galleryCancel.disabled=on;galleryRender();
+}
+function galleryOpen(layout,target=null){
+  if(target&&!inside(target))return;
+  galleryTarget=target;galleryEntries=[];
+  if(target){
+    // Preserve existing figures, including explicitly assigned hyperlinks and formatting.
+    const children=Array.from(target.children);
+    if(children.some(child=>child.tagName!=="FIGURE"||child.querySelectorAll("img").length!==1)||Array.from(target.childNodes).some(n=>n.nodeType===3&&n.textContent.trim())){
+      galleryTarget=null;tell("Сложную разметку галереи измените в HTML-режиме.");return;
+    }
+    for(const child of children){
+      const figure=child.cloneNode(true);figure.classList.remove("rich-selected");
+      const alt=figure.querySelector("img").alt,caption=figure.querySelector("figcaption")?.textContent||"";
+      galleryEntries.push({figure,alt,caption});
+    }
+    galleryLayout.value=target.classList.contains("rich-gallery-vertical")?"vertical":"horizontal";
+  }else{
+    if(surface.querySelectorAll("img").length>10){tell("Для новой галереи нужно место минимум для двух изображений (до 12 в материале).");return;}
+    markImagePosition();galleryLayout.value=layout;
+  }
+  galleryOriginal.checked=false;galleryFiles.value="";galleryMessage();
+  galleryOK.textContent=target?"Применить":"Вставить галерею";
+  galleryRender();galleryDialog.showModal();
+}
+galleryFiles.addEventListener("change",async()=>{
+  const chosen=Array.from(galleryFiles.files);galleryFiles.value="";
+  if(!chosen.length||galleryLoading)return;
+  if(galleryBaseCount()+galleryEntries.length+chosen.length>12){galleryMessage("Превышен общий лимит 12 изображений. Выберите меньше файлов.");return;}
+  const original=galleryOriginal.checked;galleryMessage();gallerySetLoading(true);
+  const errors=[];
+  try{
+    for(let i=0;i<chosen.length;i++){
+      const f=chosen[i];galleryProgress.textContent="Обработка "+(i+1)+" из "+chosen.length+"…";
+      try{
+        let src;
+        if(/\.svg$/i.test(f.name)||f.type==="image/svg+xml"){
+          if(f.size>512*1024)throw Error("SVG должен быть до 512 КБ.");
+          src=await checkedSVG(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()),false);
+        }else{src=(await imageData(f,original)).src;}
+        const figure=document.createElement("figure"),img=document.createElement("img");img.src=src;img.alt="";figure.append(img);
+        galleryEntries.push({figure,alt:"",caption:""});
+      }catch(e){errors.push(f.name+": "+(e.message||"Ошибка загрузки"));}
+    }
+  }finally{gallerySetLoading(false);galleryMessage(errors.join(" • "));}
+});
+galleryCancel.addEventListener("click",()=>{if(!galleryLoading)galleryDialog.close();});
+galleryDialog.addEventListener("cancel",e=>{if(galleryLoading)e.preventDefault();});
+galleryDialog.addEventListener("close",()=>{galleryTarget=null;galleryEntries=[];galleryItems.replaceChildren();releaseImagePosition();});
+galleryOK.addEventListener("click",()=>{
+  if(galleryLoading||galleryEntries.length<(galleryTarget?1:2))return;
+  try{
+    if(galleryTarget&&!inside(galleryTarget))throw Error("Галерея больше не находится в тексте.");
+    if(galleryBaseCount()+galleryEntries.length>12)throw Error("Не более 12 изображений в материале.");
+    const group=document.createElement("div");group.className="rich-gallery rich-gallery-"+galleryLayout.value;
+    for(const entry of galleryEntries){
+      const figure=entry.figure.cloneNode(true),img=figure.querySelector("img");img.alt=entry.alt;
+      figure.classList.remove("rich-selected");
+      let cap=figure.querySelector("figcaption");
+      if(entry.caption){
+        if(!cap){cap=document.createElement("figcaption");figure.append(cap);}
+        if(cap.textContent!==entry.caption)cap.textContent=entry.caption;
+      }else cap?.remove();
+      group.append(figure);
+    }
+    const bytes=new Blob([surface.innerHTML]).size-(galleryTarget?new Blob([galleryTarget.outerHTML]).size:0)+new Blob([group.outerHTML]).size;
+    if(bytes>4*1024*1024-2048)throw Error("Текст с галереей превышает 4 МБ. Удалите часть изображений или уменьшите их.");
+    pickFigure(null);
+    if(galleryTarget){galleryTarget.replaceWith(group);range=null;}
+    else insertBlockAtPosition(group);
+    galleryDialog.close();tell("Галерея сохранена в тексте. Сохраните материал.");
+  }catch(e){galleryMessage(e.message||"Не удалось вставить галерею.");}
+});
+
 box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
   if(busy){tell("Дождитесь завершения текущей операции.");return;}
@@ -434,18 +546,29 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   else if(a==="link-remove"){removeLink();}
   else if(a==="table")dimensions();
   else if(["row-add","col-add","row-del","col-del","table-del"].includes(a))tableAction(a);
+  else if(a==="gallery-horizontal"||a==="gallery-vertical"){galleryOpen(a.slice(8));}
+  else if(a==="gallery-edit"||a==="gallery-delete"){
+    const target=currentGallery();
+    if(!target){tell("Сначала щёлкните по изображению внутри галереи.");return;}
+    if(a==="gallery-delete"){
+      if(!confirm("Удалить всю галерею из материала?"))return;
+      pickFigure(null);target.remove();range=null;return;
+    }
+    galleryOpen("",target);
+  }
   else if(a==="image"||a==="image-original"){imageOriginal=a==="image-original";markImagePosition();file.click();}
   else if(a==="svg-file"){markImagePosition();svgFile.click();}
   else if(a==="svg-code"){markImagePosition();svgSource.value="";svgMessage();svgDialog.showModal();svgSource.focus();}
   else if(a==="image-edit"||a==="image-del"){
     if(!selected||!inside(selected)){tell("Сначала щёлкните по фотографии.");return;}
-    if(a==="image-del"){selected.remove();pickFigure(null);range=null;return;}
+    if(a==="image-del"){const g=selected.closest(".rich-gallery");selected.remove();pickFigure(null);if(g&&!g.querySelector("img"))g.remove();range=null;return;}
+    if(selected.closest(".rich-gallery")){galleryOpen("",selected.closest(".rich-gallery"));return;}
     const opts=await photoOptions(selected);if(!opts)return;selected.className=opts.cls+" rich-selected";selected.querySelector("img").alt=opts.alt;let cap=selected.querySelector("figcaption");if(opts.caption){if(!cap){cap=document.createElement("figcaption");selected.append(cap);}cap.textContent=opts.caption;}else cap?.remove();
   }else if(a==="expand"){const on=box.classList.toggle("rich-expanded");b.setAttribute("aria-pressed",String(on));b.title=on?"Свернуть редактор":"Развернуть редактор";b.setAttribute("aria-label",b.title);b.querySelector("svg").innerHTML=on?'<path d="M3 9h6V3m6 0v6h6M9 21v-6H3m18 0h-6v6"/>':'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>';}
 });
 surface.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contains("rich-expanded"))box.querySelector('[data-action="expand"]').click();});
 form.addEventListener("submit",e=>{
-  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open){e.preventDefault();tell("Сначала завершите текущую операцию редактора.");return;}
+  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open||galleryDialog.open){e.preventDefault();tell("Сначала завершите текущую операцию редактора.");return;}
   if(sourceActive()){
     if(sourceApproved===null||sourceApproved.source!==sourceText.value){
       e.preventDefault();void prepareSourceSubmit(e.submitter);return;

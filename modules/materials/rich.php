@@ -71,7 +71,7 @@ function rich_node_color(DOMElement $node): ?string
 
 function rich_classes(DOMElement $node,string $tag): array
 {
-    $valid=['rich-left','rich-center','rich-right','rich-justify','rich-epigraph','rich-img-left','rich-img-center','rich-img-right','rich-w25','rich-w50','rich-w75','rich-w100','rich-font-serif','rich-font-sans','rich-font-mono','rich-size-1','rich-size-2','rich-size-3','rich-size-4','rich-size-5','rich-size-6','rich-size-7'];
+    $valid=['rich-left','rich-center','rich-right','rich-justify','rich-epigraph','rich-gallery','rich-gallery-horizontal','rich-gallery-vertical','rich-img-left','rich-img-center','rich-img-right','rich-w25','rich-w50','rich-w75','rich-w100','rich-font-serif','rich-font-sans','rich-font-mono','rich-size-1','rich-size-2','rich-size-3','rich-size-4','rich-size-5','rich-size-6','rich-size-7'];
     $classes=array_values(array_intersect(preg_split('/\s+/',$node->getAttribute('class'),-1,PREG_SPLIT_NO_EMPTY)?:[],$valid));
     // Browser editing commands may generate inline styles. Convert only known values.
     foreach(explode(';',$node->getAttribute('style')) as $declaration){
@@ -90,6 +90,7 @@ function rich_classes(DOMElement $node,string $tag): array
         if($font!==''){$classes[]='rich-font-'.$font;}
     }
     if(!in_array($tag,['figure','img'],true)){$classes=array_filter($classes,fn($c)=>!str_starts_with($c,'rich-img-')&&!str_starts_with($c,'rich-w'));}
+    if($tag!=='div'){$classes=array_filter($classes,fn($c)=>!str_starts_with($c,'rich-gallery'));}
     if($tag!=='blockquote'){$classes=array_filter($classes,fn($c)=>$c!=='rich-epigraph');}
     return array_values(array_unique($classes));
 }

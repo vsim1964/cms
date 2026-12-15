@@ -249,4 +249,11 @@ if(image_optimizer_available()){
         check($preserved['raw']===$jpeg&&$preserved['mime']==='image/jpeg','original upload unchanged');
     }finally{@unlink($temp);}
 }else{echo "SKIP: GD WebP integration tests require PHP GD.\n";}
+if(class_exists('DOMDocument')){
+    $gallery='<div class="rich-gallery rich-gallery-horizontal evil"><figure><img src="'.$testImage.'" alt="Фото"><figcaption>Подпись</figcaption></figure></div>';
+    $clean=rich_clean($gallery);
+    check(str_contains($clean,'class="rich-gallery rich-gallery-horizontal"')&&!str_contains($clean,'evil')&&str_contains($clean,'Подпись'),'gallery markup and caption retained');
+    check(rich_clean($clean)===$clean,'gallery roundtrip');
+    check(rich_clean('<span class="rich-gallery rich-gallery-vertical">X</span>')==='<span>X</span>','gallery classes restricted to div');
+}
 echo "All unit checks passed.\n";

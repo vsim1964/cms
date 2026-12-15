@@ -163,3 +163,23 @@ html.cms-image-viewer-open{overflow:hidden}
     .cms-image-viewer-bar{gap:6px;padding:8px}
     .cms-image-viewer-stage{padding:4px}
 }
+
+/* Inline gallery: responsive horizontal rows or one vertical column. */
+.rich-content .rich-gallery{clear:both;display:grid;gap:12px;margin:1em 0;min-width:0}
+.rich-content .rich-gallery-horizontal{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.rich-content .rich-gallery-vertical{grid-template-columns:minmax(0,1fr)}
+.rich-content .rich-gallery > figure{float:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:10px;background:#f6f6f4;color:#444;border:1px solid #d9d9d9;border-radius:6px}
+.rich-content .rich-gallery > figure img{width:auto;max-width:100%;height:auto;max-height:320px;object-fit:contain;margin:0 auto}
+.rich-content .rich-gallery-vertical > figure img{max-height:560px}
+.rich-content .rich-gallery > figure figcaption{align-self:stretch;margin:8px 0 0;color:#444;text-align:left;font-size:.85em;line-height:1.4;overflow-wrap:anywhere}
+.rich-gallery-dialog{width:min(720px,calc(100% - 32px))}
+.rich-gallery-items{display:flex;flex-direction:column;gap:8px}
+.rich-gallery-entry{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;border:1px solid #d9dfe5;padding:8px;border-radius:6px}
+.rich-gallery-entry>img{width:100%;max-height:120px;object-fit:contain;align-self:start}
+.rich-gallery-entry label{margin:0 0 6px;font-size:.9em}
+.rich-gallery-entry-controls{display:flex;gap:6px;flex-wrap:wrap}
+.rich-gallery-entry-controls button{padding:5px 10px;font-size:.85em}
+@media(max-width:520px){.rich-content .rich-gallery-horizontal{grid-template-columns:repeat(2,minmax(0,1fr))}.rich-content .rich-gallery > figure{padding:6px}.rich-gallery-entry{grid-template-columns:64px minmax(0,1fr)}}
+
+.cms-image-viewer [hidden]{display:none!important}
+.cms-image-viewer-bar .cms-image-viewer-size:nth-of-type(2){margin-right:0}
