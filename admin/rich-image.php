@@ -15,11 +15,12 @@ try{
     $user=current_user();
     if(!$user||(!any_content_permission($user,'create')&&!any_content_permission($user,'edit_own')&&!any_content_permission($user,'edit_any'))){rich_image_reply(['error'=>'Нет разрешения на редактирование материалов.'],403);}
     verify_csrf();
+    $options=image_optimization_settings(site_settings());
+    if(post_string('original')==='1'){$options['enabled']=false;}
+    if(isset($_POST['url'])){rich_image_reply(remote_image_prepare(post_string('url'),$options));}
     $file=$_FILES['image']??[];
     $image=image_uploaded_raster(is_array($file)?$file:[]);
     if(!$image){rich_image_reply(['error'=>'Файл изображения не передан.'],400);}
-    $options=image_optimization_settings(site_settings());
-    if(post_string('original')==='1'){$options['enabled']=false;}
     $result=image_optimized_raster($image,$options,true);
     $src=rich_image('data:'.$result['mime'].';base64,'.base64_encode($result['raw']));
     if($src===null){throw new InvalidArgumentException('Изображение не прошло проверку.');}

@@ -116,6 +116,9 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images,bool $publi
         if($src===null){throw new InvalidArgumentException('Недопустимое изображение внутри текста. Используйте меню «Изображения» (растровые до 1 МБ, безопасные SVG до 512 КБ).');}
         if(++$images>12){throw new InvalidArgumentException('В одном материале допускается до 12 встроенных изображений.');}
         $attrs=' src="'.e($src).'" alt="'.e($node->getAttribute('alt')).'"';
+        // Provenance is retained in editable HTML and backups, but never fetched.
+        $source=$node->getAttribute('data-source-url');
+        if(!$public&&rich_link($source)){$attrs.=' data-source-url="'.e($source).'"';}
     }
     if($tag==='a'){
         $href=$node->getAttribute('href');

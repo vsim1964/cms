@@ -5,6 +5,7 @@ require __DIR__ . '/../core/http.php';
 require __DIR__ . '/../core/database.php';
 require __DIR__ . '/../modules/materials/model.php';
 require __DIR__ . '/../modules/materials/optimization.php';
+require __DIR__ . '/../modules/materials/remote-image.php';
 require __DIR__ . '/../modules/materials/images.php';
 require __DIR__ . '/../modules/materials/svg.php';
 require __DIR__ . '/../modules/materials/rich.php';
@@ -255,5 +256,18 @@ if(class_exists('DOMDocument')){
     check(str_contains($clean,'class="rich-gallery rich-gallery-horizontal"')&&!str_contains($clean,'evil')&&str_contains($clean,'Подпись'),'gallery markup and caption retained');
     check(rich_clean($clean)===$clean,'gallery roundtrip');
     check(rich_clean('<span class="rich-gallery rich-gallery-vertical">X</span>')==='<span>X</span>','gallery classes restricted to div');
+}
+check(remote_image_url('HTTPS://Example.COM:443/photo.jpg?a=1#fragment')==='https://example.com/photo.jpg?a=1','remote URL canonicalization');
+foreach(['file:///etc/passwd','http://localhost/x','http://127.0.0.1/x','http://2130706433/x','http://0x7f000001/x','http://[::1]/x','https://user:pass@example.com/x','http://example.com:8080/x','http://example.com\\@127.0.0.1/x','http://host.local/x'] as $bad){
+    try{remote_image_url($bad);check(false,'reject unsafe remote URL');}catch(InvalidArgumentException $e){check(true,'reject unsafe remote URL');}
+}
+foreach(['0.0.0.0','10.0.0.1','100.64.0.1','127.0.0.1','169.254.169.254','172.16.0.1','192.168.0.1','192.0.0.9','198.18.0.1','224.0.0.1','240.0.0.1','::1'] as $ip){check(!remote_image_public_ipv4($ip),'nonpublic IP rejected');}
+check(remote_image_public_ipv4('8.8.8.8'),'public IPv4 accepted');
+check(remote_image_redirect('https://example.com/a/photo.jpg','../next.png')==='https://example.com/a/../next.png','relative redirect');
+try{remote_image_redirect('https://example.com/photo.jpg','//127.0.0.1/x');check(false,'redirect to IP rejected');}catch(InvalidArgumentException $e){check(true,'redirect to IP rejected');}
+if(class_exists('DOMDocument')){
+    $source='<figure><img src="'.$testImage.'" alt="Фото" data-source-url="https://example.com/photo.png"></figure>';
+    check(str_contains(rich_clean($source),'data-source-url="https://example.com/photo.png"'),'source provenance retained');
+    check(!str_contains(rich_clean($source,true),'data-source-url'),'source provenance not exposed publicly');
 }
 echo "All unit checks passed.\n";

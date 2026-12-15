@@ -64,7 +64,7 @@ function insertBlockAtPosition(block){
 }
 function insertImageAtPosition(src,opts){
   const figure=document.createElement("figure");figure.className=opts.cls;
-  const img=document.createElement("img");img.src=src;img.alt=opts.alt;figure.append(img);
+  const img=document.createElement("img");img.src=src;img.alt=opts.alt;if(opts.source)img.setAttribute("data-source-url",opts.source);figure.append(img);
   if(opts.caption){const caption=document.createElement("figcaption");caption.textContent=opts.caption;figure.append(caption);}
   insertBlockAtPosition(figure);
 }
@@ -229,10 +229,11 @@ function tableAction(action){
   else tell("Достигнут предел размера таблицы.");
   range=null;restore();remember();
 }
-function photoOptions(fig=null){
+function photoOptions(fig=null,source=""){
   const dialog=box.querySelector("[data-rich-photo-dialog]");
   const alt=dialog.querySelector("[data-photo-alt]"),caption=dialog.querySelector("[data-photo-caption]"),pos=dialog.querySelector("[data-photo-position]"),width=dialog.querySelector("[data-photo-width]");
   alt.value=fig?.querySelector("img")?.alt||"";caption.value=fig?.querySelector("figcaption")?.textContent||"";
+  const sourceInput=dialog.querySelector("[data-photo-source]");sourceInput.value=source||fig?.querySelector("img")?.getAttribute("data-source-url")||"";dialog.querySelector("[data-photo-source-label]").hidden=!sourceInput.value;
   pos.value=["left","center","right"].find(v=>fig?.classList.contains("rich-img-"+v))||"center";
   width.value=["25","50","75","100"].find(v=>fig?.classList.contains("rich-w"+v))||(pos.value==="center"?"75":"50");
   return new Promise(resolve=>{
@@ -255,6 +256,43 @@ async function imageData(f,original=false){
   if(!response.ok||typeof data.src!=="string"||!/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(data.src))throw Error(data.error||"Не удалось обработать изображение.");
   return data;
 }
+
+async function remoteImageData(url,original=false){
+  const payload=new FormData();
+  payload.append("csrf",form.querySelector('input[name="csrf"]').value);
+  payload.append("url",url);payload.append("original",original?"1":"0");
+  const response=await fetch(box.dataset.imageUrl,{method:"POST",credentials:"same-origin",cache:"no-store",body:payload});
+  let data;try{data=await response.json();}catch{throw Error("Сервер не смог скачать изображение. Проверьте PHP cURL и соединение.");}
+  if(!response.ok||typeof data.src!=="string"||typeof data.source!=="string"||!/^data:image\/(?:jpeg|png|webp|gif|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/.test(data.src))throw Error(data.error||"Не удалось скачать изображение.");
+  return data;
+}
+const remoteDialog=box.querySelector("[data-image-url-dialog]"),remoteURL=remoteDialog.querySelector("[data-image-remote-url]"),remoteOriginal=remoteDialog.querySelector("[data-image-remote-original]"),remoteError=remoteDialog.querySelector("[data-image-remote-error]"),remoteOK=remoteDialog.querySelector("[data-image-remote-ok]"),remoteCancel=remoteDialog.querySelector("[data-image-remote-cancel]");
+function remoteMessage(s=""){remoteError.textContent=s;remoteError.hidden=!s;}
+function remoteOpen(){
+  if(surface.querySelectorAll("img").length>=12){tell("Не более 12 изображений в материале.");return;}
+  markImagePosition();remoteURL.value="";remoteOriginal.checked=false;remoteMessage();remoteDialog.showModal();remoteURL.focus();
+}
+remoteCancel.addEventListener("click",()=>{if(!busy)remoteDialog.close();});
+remoteDialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
+remoteDialog.addEventListener("close",()=>{if(!busy)releaseImagePosition();});
+remoteOK.addEventListener("click",async()=>{
+  if(busy)return;
+  if(!remoteURL.value.trim()||!remoteURL.checkValidity()){remoteMessage("Введите прямой HTTP(S)-адрес изображения.");return;}
+  busy=true;remoteURL.disabled=remoteOriginal.disabled=remoteOK.disabled=remoteCancel.disabled=true;remoteMessage();remoteOK.textContent="Скачивание…";
+  try{
+    const data=await remoteImageData(remoteURL.value.trim(),remoteOriginal.checked);
+    if(new Blob([surface.innerHTML,data.src,data.source]).size>4*1024*1024-2048)throw Error("Текст вместе с изображениями превышает 4 МБ.");
+    remoteDialog.close();
+    const opts=await photoOptions(null,data.source);if(!opts)return;
+    insertImageAtPosition(data.src,{...opts,source:data.source});
+    tell("Изображение скачано и вставлено: "+Math.ceil(data.bytes/1024)+" КБ. Сохраните материал. "+(data.notice||""));
+  }catch(e){if(remoteDialog.open)remoteMessage(e.message||"Ошибка загрузки.");else tell(e.message||"Ошибка вставки.");}
+  finally{
+    if(!remoteDialog.open)releaseImagePosition();
+    busy=false;remoteURL.disabled=remoteOriginal.disabled=remoteOK.disabled=remoteCancel.disabled=false;remoteOK.textContent="Скачать и вставить";
+  }
+});
+
 const svgFile=box.querySelector("[data-rich-svg-file]"),svgDialog=box.querySelector("[data-rich-svg-dialog]"),svgSource=svgDialog.querySelector("[data-svg-source]"),svgError=svgDialog.querySelector("[data-svg-error]"),svgOK=svgDialog.querySelector("[data-svg-ok]"),svgCancel=svgDialog.querySelector("[data-svg-cancel]");
 for(const chooser of [file,svgFile])chooser.addEventListener("cancel",releaseImagePosition);
 // If the picker was cancelled on an older browser, the next deliberate editor interaction resets the bookmark.
@@ -422,6 +460,7 @@ linkDialog.addEventListener("close",()=>{stopLinkSearch();if(linkDialog.returnVa
 surface.addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault();});
 
 const galleryDialog=box.querySelector("[data-gallery-dialog]"),galleryLayout=galleryDialog.querySelector("[data-gallery-layout]"),galleryFiles=galleryDialog.querySelector("[data-gallery-files]"),galleryOriginal=galleryDialog.querySelector("[data-gallery-original]"),galleryItems=galleryDialog.querySelector("[data-gallery-items]"),galleryProgress=galleryDialog.querySelector("[data-gallery-progress]"),galleryError=galleryDialog.querySelector("[data-gallery-error]"),galleryOK=galleryDialog.querySelector("[data-gallery-ok]"),galleryCancel=galleryDialog.querySelector("[data-gallery-cancel]");
+const galleryURLs=galleryDialog.querySelector("[data-gallery-urls]"),galleryURLAdd=galleryDialog.querySelector("[data-gallery-url-add]");
 let galleryTarget=null,galleryEntries=[],galleryLoading=false;
 function galleryMessage(message=""){galleryError.textContent=message;galleryError.hidden=!message;}
 function currentGallery(){
@@ -445,6 +484,8 @@ function galleryRender(){
     };
     makeField("Подпись "+(i+1),entry.caption,1000,v=>{entry.caption=v;});
     makeField("Описание изображения",entry.alt,500,v=>{entry.alt=v;});
+    const origin=entry.figure.querySelector("img").getAttribute("data-source-url");
+    if(origin){const info=document.createElement("p");info.className="muted";info.textContent="Источник: "+origin;fields.append(info);}
     const controls=document.createElement("div");controls.className="rich-gallery-entry-controls";
     const move=delta=>{const j=i+delta;if(j<0||j>=galleryEntries.length)return;[galleryEntries[i],galleryEntries[j]]=[galleryEntries[j],galleryEntries[i]];galleryRender();};
     controls.append(galleryButton("↑",()=>move(-1),galleryLoading||i===0),galleryButton("↓",()=>move(1),galleryLoading||i===galleryEntries.length-1),galleryButton("Удалить",()=>{galleryEntries.splice(i,1);galleryRender();},galleryLoading));
@@ -456,7 +497,7 @@ function galleryRender(){
   galleryOK.disabled=galleryLoading||galleryEntries.length<(galleryTarget?1:2);
 }
 function gallerySetLoading(on){
-  galleryLoading=on;busy=on;galleryFiles.disabled=on;galleryLayout.disabled=on;galleryOriginal.disabled=on;galleryCancel.disabled=on;galleryRender();
+  galleryLoading=on;busy=on;galleryFiles.disabled=on;galleryURLs.disabled=on;galleryURLAdd.disabled=on;galleryLayout.disabled=on;galleryOriginal.disabled=on;galleryCancel.disabled=on;galleryRender();
 }
 function galleryOpen(layout,target=null){
   if(target&&!inside(target))return;
@@ -477,7 +518,7 @@ function galleryOpen(layout,target=null){
     if(surface.querySelectorAll("img").length>10){tell("Для новой галереи нужно место минимум для двух изображений (до 12 в материале).");return;}
     markImagePosition();galleryLayout.value=layout;
   }
-  galleryOriginal.checked=false;galleryFiles.value="";galleryMessage();
+  galleryOriginal.checked=false;galleryFiles.value="";galleryURLs.value="";galleryMessage();
   galleryOK.textContent=target?"Применить":"Вставить галерею";
   galleryRender();galleryDialog.showModal();
 }
@@ -500,6 +541,26 @@ galleryFiles.addEventListener("change",async()=>{
         galleryEntries.push({figure,alt:"",caption:""});
       }catch(e){errors.push(f.name+": "+(e.message||"Ошибка загрузки"));}
     }
+  }finally{gallerySetLoading(false);galleryMessage(errors.join(" • "));}
+});
+galleryURLAdd.addEventListener("click",async()=>{
+  if(galleryLoading)return;
+  const urls=galleryURLs.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(!urls.length){galleryMessage("Введите хотя бы одну прямую ссылку.");return;}
+  if(galleryBaseCount()+galleryEntries.length+urls.length>12){galleryMessage("Превышен общий лимит 12 изображений.");return;}
+  const original=galleryOriginal.checked;galleryMessage();gallerySetLoading(true);
+  const errors=[],failed=[];
+  try{
+    for(let i=0;i<urls.length;i++){
+      galleryProgress.textContent="Скачивание "+(i+1)+" из "+urls.length+"…";
+      try{
+        const data=await remoteImageData(urls[i],original);
+        const figure=document.createElement("figure"),img=document.createElement("img");
+        img.src=data.src;img.alt="";img.setAttribute("data-source-url",data.source);figure.append(img);
+        galleryEntries.push({figure,alt:"",caption:""});
+      }catch(e){failed.push(urls[i]);errors.push("Ссылка "+(i+1)+": "+(e.message||"Ошибка загрузки"));}
+    }
+    galleryURLs.value=failed.join("\n");
   }finally{gallerySetLoading(false);galleryMessage(errors.join(" • "));}
 });
 galleryCancel.addEventListener("click",()=>{if(!galleryLoading)galleryDialog.close();});
@@ -556,6 +617,7 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
     }
     galleryOpen("",target);
   }
+  else if(a==="image-url"){remoteOpen();}
   else if(a==="image"||a==="image-original"){imageOriginal=a==="image-original";markImagePosition();file.click();}
   else if(a==="svg-file"){markImagePosition();svgFile.click();}
   else if(a==="svg-code"){markImagePosition();svgSource.value="";svgMessage();svgDialog.showModal();svgSource.focus();}
@@ -568,7 +630,7 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
 });
 surface.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contains("rich-expanded"))box.querySelector('[data-action="expand"]').click();});
 form.addEventListener("submit",e=>{
-  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open||galleryDialog.open){e.preventDefault();tell("Сначала завершите текущую операцию редактора.");return;}
+  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open||galleryDialog.open||remoteDialog.open){e.preventDefault();tell("Сначала завершите текущую операцию редактора.");return;}
   if(sourceActive()){
     if(sourceApproved===null||sourceApproved.source!==sourceText.value){
       e.preventDefault();void prepareSourceSubmit(e.submitter);return;

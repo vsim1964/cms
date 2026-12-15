@@ -54,6 +54,7 @@ page_start('Настройки сайта',true);
 <?php $imageOptions=image_optimization_settings($settings); ?>
 <section class="panel" id="image-optimization"><h2>Оптимизация изображений</h2>
 <?php if(!image_optimizer_available()||!function_exists('exif_read_data')): ?><p class="notice error">Для преобразования JPEG и WebP включите PHP GD с WebP и EXIF. GD/WebP: <?= image_optimizer_available()?'доступно':'нет' ?>; EXIF: <?= function_exists('exif_read_data')?'доступно':'нет' ?>.</p><?php endif; ?>
+<?php if(!function_exists('curl_init')): ?><p class="notice error">Для загрузки изображений по URL включите PHP cURL (extension=curl).</p><?php endif; ?>
 <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="image_optimization">
 <label class="checkbox-label"><input type="checkbox" name="enabled" value="1" <?= $imageOptions['enabled']?'checked':'' ?>> Автоматически оптимизировать при загрузке</label>
 <label>Качество WebP (60–100)<input type="number" name="quality" min="60" max="100" required value="<?= e($imageOptions['quality']) ?>"></label>

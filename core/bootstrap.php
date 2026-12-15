@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-const CMS_VERSION = '1.1.14';
+const CMS_VERSION = '1.1.15';
 const CMS_NAME = 'Арзамас';
-const CMS_DISPLAY_VERSION = '1.1.14';
+const CMS_DISPLAY_VERSION = '1.1.15';
 const CMS_SCHEMA_VERSION = 12;
 const CMS_ROOT = __DIR__ . '/..';
 const CMS_CONFIG = CMS_ROOT . '/config/local.php';
@@ -16,6 +16,7 @@ require_once __DIR__ . '/migrations.php';
 require_once CMS_ROOT . '/modules/materials/model.php';
 require_once CMS_ROOT . '/modules/materials/actions.php';
 require_once CMS_ROOT . '/modules/materials/optimization.php';
+require_once CMS_ROOT . '/modules/materials/remote-image.php';
 require_once CMS_ROOT . '/modules/materials/images.php';
 require_once CMS_ROOT . '/modules/materials/svg.php';
 require_once CMS_ROOT . '/modules/materials/rich.php';
