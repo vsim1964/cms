@@ -3,12 +3,68 @@
 const box=document.querySelector("[data-rich-editor]");
 if(!box)return;
 const surface=box.querySelector("[data-rich-surface]"),status=box.querySelector("[data-rich-status]"),file=box.querySelector("[data-rich-file]"),html=box.querySelector("[data-rich-html]"),mode=box.querySelector("[data-rich-mode]"),plain=document.getElementById("body"),form=box.closest("form");
-let range=null,selected=null,busy=false;
+let range=null,selected=null,busy=false,imagePosition=null;
 const tell=s=>{status.textContent=s;};
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inside=node=>node&&surface.contains(node.nodeType===1?node:node.parentNode);
-function remember(){const s=getSelection();if(s&&s.rangeCount&&inside(s.anchorNode)&&inside(s.focusNode))range=s.getRangeAt(0).cloneRange();}
-function restore(){surface.focus();const s=getSelection();if(range&&inside(range.commonAncestorContainer)){s.removeAllRanges();s.addRange(range);}else{const r=document.createRange();r.selectNodeContents(surface);r.collapse(false);s.removeAllRanges();s.addRange(r);range=r;}}
+function validRange(r){return !!r&&inside(r.startContainer)&&inside(r.endContainer);}
+function remember(){
+  // Focus changes in the file picker or a modal must not overwrite the editor selection.
+  if(busy||imagePosition||!inside(document.activeElement))return;
+  const s=getSelection();if(s&&s.rangeCount&&inside(s.anchorNode)&&inside(s.focusNode))range=s.getRangeAt(0).cloneRange();
+}
+function restore(){
+  // Snapshot before focusing: browsers may reset their native selection on focus.
+  const saved=validRange(range)?range.cloneRange():null;
+  surface.focus({preventScroll:true});
+  const s=getSelection(),r=saved||document.createRange();
+  if(!saved){r.selectNodeContents(surface);r.collapse(false);}
+  s.removeAllRanges();s.addRange(r);range=r.cloneRange();
+}
+function markImagePosition(){
+  imagePosition=null;remember();
+  const saved=validRange(range)?range.cloneRange():document.createRange();
+  if(!validRange(range)){saved.selectNodeContents(surface);saved.collapse(false);}
+  // Images are inserted at the start of a selection without deleting its text.
+  saved.collapse(true);
+  imagePosition=saved;
+}
+function releaseImagePosition(){
+  if(validRange(imagePosition)){range=imagePosition.cloneRange();}
+  imagePosition=null;
+}
+function insertImageAtPosition(src,opts){
+  if(!validRange(imagePosition)){throw Error("Место вставки утрачено. Поставьте курсор в текст и повторите вставку.");}
+  const target=imagePosition.cloneRange();
+  const node=target.startContainer;
+  const element=node.nodeType===1?node:node.parentElement;
+  // Do not nest a new figure inside an existing figure or split a table row.
+  const currentFigure=element.closest("figure");
+  if(currentFigure&&inside(currentFigure))target.setStartAfter(currentFigure);
+  else if(element.matches("table,thead,tbody,tfoot,tr,ul,ol")){
+    const structural=element.closest("table,ul,ol");
+    if(structural&&inside(structural))target.setStartAfter(structural);
+  }
+  target.collapse(true);
+  const start=target.startContainer;
+  const at=start.nodeType===1?start:start.parentElement;
+  const container=at.closest("td,th,li,blockquote")||surface;
+  if(!inside(container)||!container.contains(start))throw Error("Поставьте курсор в обычный текст.");
+  const figure=document.createElement("figure");figure.className=opts.cls;
+  const img=document.createElement("img");img.src=src;img.alt=opts.alt;figure.append(img);
+  if(opts.caption){const caption=document.createElement("figcaption");caption.textContent=opts.caption;figure.append(caption);}
+  // Split only the containing editable region at the bookmarked caret.
+  // Range extraction retains formatting and all text after the caret.
+  const tailRange=target.cloneRange();tailRange.setEnd(container,container.childNodes.length);
+  const tail=tailRange.extractContents();
+  const next=document.createElement("p");next.append(document.createElement("br"));
+  container.append(figure,next,tail);
+  imagePosition=null;
+  const caret=document.createRange();caret.setStart(next,0);caret.collapse(true);
+  range=caret.cloneRange();surface.focus({preventScroll:true});
+  const sel=getSelection();sel.removeAllRanges();sel.addRange(caret);
+  figure.scrollIntoView({block:"nearest",inline:"nearest"});
+}
 function command(cmd,value=null){
   restore();
   const alignment={justifyLeft:"left",justifyCenter:"center",justifyRight:"right",justifyFull:"justify"}[cmd];
@@ -30,8 +86,9 @@ surface.addEventListener("click",e=>pickFigure(e.target.closest("figure")));
 document.addEventListener("selectionchange",remember);
 surface.addEventListener("keyup",remember);
 surface.addEventListener("mouseup",remember);
-surface.addEventListener("paste",e=>{e.preventDefault();const text=e.clipboardData?.getData("text/plain")||"";command("insertText",text);});
+surface.addEventListener("paste",e=>{e.preventDefault();if(busy)return;const text=e.clipboardData?.getData("text/plain")||"";command("insertText",text);});
 surface.addEventListener("drop",e=>e.preventDefault());
+surface.addEventListener("beforeinput",e=>{if(busy)e.preventDefault();});
 const toolbar=box.querySelector(".rich-toolbar");
 let openMenu=null;
 function closeMenu(focus=false){
@@ -113,6 +170,10 @@ async function imageData(f){
   return out;
 }
 const svgFile=box.querySelector("[data-rich-svg-file]"),svgDialog=box.querySelector("[data-rich-svg-dialog]"),svgSource=svgDialog.querySelector("[data-svg-source]"),svgError=svgDialog.querySelector("[data-svg-error]"),svgOK=svgDialog.querySelector("[data-svg-ok]"),svgCancel=svgDialog.querySelector("[data-svg-cancel]");
+for(const chooser of [file,svgFile])chooser.addEventListener("cancel",releaseImagePosition);
+// If the picker was cancelled on an older browser, the next deliberate editor interaction resets the bookmark.
+surface.addEventListener("pointerdown",()=>{if(!busy&&!svgDialog.open)releaseImagePosition();});
+surface.addEventListener("keydown",()=>{if(!busy&&!svgDialog.open)releaseImagePosition();});
 function svgMessage(s=""){svgError.textContent=s;svgError.hidden=!s;}
 async function checkedSVG(source){
   if(!source.trim()||new Blob([source]).size>512*1024)throw Error("SVG должен содержать код UTF-8 объёмом до 512 КБ.");
@@ -127,19 +188,20 @@ async function checkedSVG(source){
 async function insertCheckedSVG(src){
   const opts=await photoOptions();if(!opts)return;
   if(new Blob([surface.innerHTML,src]).size>4*1024*1024-2048)throw Error("Текст вместе с изображениями должен занимать не более 4 МБ.");
-  insert('<figure class="'+opts.cls+'"><img src="'+src+'" alt="'+escape(opts.alt)+'">'+(opts.caption?'<figcaption>'+escape(opts.caption)+'</figcaption>':'')+'</figure><p><br></p>');
+  insertImageAtPosition(src,opts);
   tell("Проверенное векторное изображение вставлено.");
 }
 svgFile.addEventListener("change",async()=>{
-  const f=svgFile.files[0];svgFile.value="";if(!f||busy)return;
+  const f=svgFile.files[0];svgFile.value="";if(!f||busy){releaseImagePosition();return;}
   busy=true;
   try{
     if(!/\.svg$/i.test(f.name)||f.size>512*1024)throw Error("Выберите файл .svg до 512 КБ.");
     const source=new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer());
     const src=await checkedSVG(source);await insertCheckedSVG(src);
-  }catch(e){tell(e.message||"Не удалось вставить SVG.");}finally{busy=false;}
+  }catch(e){tell(e.message||"Не удалось вставить SVG.");}finally{releaseImagePosition();busy=false;}
 });
 svgCancel.addEventListener("click",()=>{if(!busy)svgDialog.close();});
+svgDialog.addEventListener("close",()=>{if(!busy)releaseImagePosition();});
 svgDialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
 svgOK.addEventListener("click",async()=>{
   if(busy)return;
@@ -149,17 +211,17 @@ svgOK.addEventListener("click",async()=>{
     svgDialog.close();
     await insertCheckedSVG(src);
   }catch(e){if(svgDialog.open)svgMessage(e.message||"SVG отклонён.");else tell(e.message||"Не удалось вставить SVG.");}
-  finally{busy=false;svgOK.disabled=false;svgCancel.disabled=false;}
+  finally{if(!svgDialog.open)releaseImagePosition();busy=false;svgOK.disabled=false;svgCancel.disabled=false;}
 });
 file.addEventListener("change",async()=>{
-  const f=file.files[0];file.value="";if(!f)return;
+  const f=file.files[0];file.value="";if(!f||busy){releaseImagePosition();return;}
   busy=true;try{
     if(surface.querySelectorAll("img").length>=12)throw Error("Не более 12 фото в одном материале.");
     const src=await imageData(f),opts=await photoOptions();if(!opts)return;
     if(new Blob([surface.innerHTML,src]).size>4*1024*1024-2048)throw Error("Текст вместе с изображениями должен занимать не более 4 МБ.");
-    insert('<figure class="'+opts.cls+'"><img src="'+src+'" alt="'+escape(opts.alt)+'">'+(opts.caption?'<figcaption>'+escape(opts.caption)+'</figcaption>':'')+'</figure><p><br></p>');
+    insertImageAtPosition(src,opts);
     tell("Фото вставлено. Для изменения размера и обтекания щёлкните по нему и нажмите «Настроить изображение».");
-  }catch(e){tell(e.message||"Ошибка загрузки изображения.");}finally{busy=false;}
+  }catch(e){tell(e.message||"Ошибка загрузки изображения.");}finally{releaseImagePosition();busy=false;}
 });
 
 const linkDialog=box.querySelector("[data-rich-link-dialog]");
@@ -287,9 +349,9 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   else if(a==="link-remove"){removeLink();}
   else if(a==="table")dimensions();
   else if(["row-add","col-add","row-del","col-del","table-del"].includes(a))tableAction(a);
-  else if(a==="image"){remember();file.click();}
-  else if(a==="svg-file"){remember();svgFile.click();}
-  else if(a==="svg-code"){remember();svgSource.value="";svgMessage();svgDialog.showModal();svgSource.focus();}
+  else if(a==="image"){markImagePosition();file.click();}
+  else if(a==="svg-file"){markImagePosition();svgFile.click();}
+  else if(a==="svg-code"){markImagePosition();svgSource.value="";svgMessage();svgDialog.showModal();svgSource.focus();}
   else if(a==="image-edit"||a==="image-del"){
     if(!selected||!inside(selected)){tell("Сначала щёлкните по фотографии.");return;}
     if(a==="image-del"){selected.remove();pickFigure(null);range=null;return;}
