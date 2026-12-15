@@ -10,7 +10,7 @@ declare(strict_types=1);
 <?php if($themed): ?><link rel="stylesheet" href="<?= e(url('themes/base/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(url('themes/'.$state['key'].'/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(url('theme-css.php')) ?>"><?php endif; ?>
-<link rel="stylesheet" href="<?= e(url('assets/css/rich-editor.css')) ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/rich-editor.css?v='.CMS_VERSION)) ?>">
 </head>
 <body class="<?= $themed?'public-theme theme-'.e($state['key']):($admin?'admin-theme':'') ?>">
 <header class="topbar"><div class="wrap topbar-inner">

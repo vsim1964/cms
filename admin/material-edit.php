@@ -104,4 +104,4 @@ page_start($id ? 'Редактирование материала' : 'Новый
 </form>
 </section>
 <script src="<?= e(url('assets/js/references.js')) ?>" defer></script>
-<script src="<?= e(url('assets/js/rich-editor.js')) ?>" defer></script><?php page_end(); ?>
+<script src="<?= e(url('assets/js/rich-editor.js?v='.CMS_VERSION)) ?>" defer></script><?php page_end(); ?>

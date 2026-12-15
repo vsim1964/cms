@@ -32,7 +32,34 @@ surface.addEventListener("keyup",remember);
 surface.addEventListener("mouseup",remember);
 surface.addEventListener("paste",e=>{e.preventDefault();const text=e.clipboardData?.getData("text/plain")||"";command("insertText",text);});
 surface.addEventListener("drop",e=>e.preventDefault());
-box.querySelector(".rich-toolbar").addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
+const toolbar=box.querySelector(".rich-toolbar");
+let openMenu=null;
+function closeMenu(focus=false){
+  if(!openMenu)return;
+  const {toggle,menu}=openMenu;menu.hidden=true;toggle.setAttribute("aria-expanded","false");openMenu=null;
+  if(focus)toggle.focus();
+}
+function toggleMenu(toggle){
+  const wasOpen=openMenu?.toggle===toggle;
+  closeMenu();if(wasOpen)return;
+  const menu=box.querySelector('[data-rich-menu="'+toggle.dataset.menuToggle+'"]');
+  if(!menu)return;
+  menu.hidden=false;toggle.setAttribute("aria-expanded","true");openMenu={toggle,menu};
+  menu.classList.remove("rich-menu-end");
+  if(menu.getBoundingClientRect().right>window.innerWidth-8)menu.classList.add("rich-menu-end");
+}
+toolbar.addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
+document.addEventListener("pointerdown",e=>{if(openMenu&&!openMenu.menu.contains(e.target)&&!openMenu.toggle.contains(e.target))closeMenu();});
+document.addEventListener("focusin",e=>{if(openMenu&&!toolbar.contains(e.target))closeMenu();});
+toolbar.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&openMenu){e.preventDefault();closeMenu(true);return;}
+  const toggle=e.target.closest("[data-menu-toggle]");
+  if(toggle&&e.key==="ArrowDown"){e.preventDefault();if(openMenu?.toggle!==toggle)toggleMenu(toggle);openMenu?.menu.querySelector("button,input")?.focus();return;}
+  if(!openMenu||!openMenu.menu.contains(e.target)||!["ArrowDown","ArrowUp"].includes(e.key)||e.target.matches("input"))return;
+  const choices=Array.from(openMenu.menu.querySelectorAll("button,input"));
+  const i=choices.indexOf(document.activeElement);e.preventDefault();choices[(i+(e.key==="ArrowDown"?1:-1)+choices.length)%choices.length]?.focus();
+});
+window.addEventListener("resize",()=>closeMenu());
 for(const control of box.querySelectorAll("select[data-command]")){
   control.addEventListener("change",()=>{if(control.value)command(control.dataset.command,control.value);control.selectedIndex=0;});
 }
@@ -97,7 +124,11 @@ file.addEventListener("change",async()=>{
 });
 box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.command){command(b.dataset.command);return;}
+  if(b.dataset.menuToggle){remember();toggleMenu(b);return;}
+  const chosenColor=b.dataset.color||(b.dataset.action==="custom-color"?toolbar.querySelector("[data-custom-color]").value:null);
+  closeMenu();
+  if(chosenColor&&/^#[0-9a-f]{6}$/i.test(chosenColor)){command("foreColor",chosenColor);return;}
+  if(b.dataset.command){command(b.dataset.command,b.dataset.value||null);return;}
   const a=b.dataset.action;
   if(a==="quote"||a==="epigraph"){quote(a==="epigraph");}
   else if(a==="link"){
@@ -111,7 +142,7 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
     if(!selected||!inside(selected)){tell("Сначала щёлкните по фотографии.");return;}
     if(a==="image-del"){selected.remove();pickFigure(null);range=null;return;}
     const opts=await photoOptions(selected);if(!opts)return;selected.className=opts.cls+" rich-selected";selected.querySelector("img").alt=opts.alt;let cap=selected.querySelector("figcaption");if(opts.caption){if(!cap){cap=document.createElement("figcaption");selected.append(cap);}cap.textContent=opts.caption;}else cap?.remove();
-  }else if(a==="expand"){const on=box.classList.toggle("rich-expanded");b.setAttribute("aria-pressed",String(on));b.textContent=on?"Свернуть":"Развернуть";}
+  }else if(a==="expand"){const on=box.classList.toggle("rich-expanded");b.setAttribute("aria-pressed",String(on));b.title=on?"Свернуть редактор":"Развернуть редактор";b.setAttribute("aria-label",b.title);b.querySelector("svg").innerHTML=on?'<path d="M3 9h6V3m6 0v6h6M9 21v-6H3m18 0h-6v6"/>':'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>';}
 });
 surface.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contains("rich-expanded"))box.querySelector('[data-action="expand"]').click();});
 form.addEventListener("submit",e=>{

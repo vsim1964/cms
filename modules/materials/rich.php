@@ -36,6 +36,27 @@ function rich_image(string $src): ?string
     return 'data:'.$m[1].';base64,'.base64_encode($raw);
 }
 
+function rich_color(string $value): ?string
+{
+    $value=strtolower(trim($value));
+    if(preg_match('/\A#[0-9a-f]{6}\z/D',$value)){return $value;}
+    if(preg_match('/\A#([0-9a-f])([0-9a-f])([0-9a-f])\z/D',$value,$m)){return '#'.$m[1].$m[1].$m[2].$m[2].$m[3].$m[3];}
+    if(preg_match('/\Argb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)\z/D',$value,$m)){
+        if(max((int)$m[1],(int)$m[2],(int)$m[3])<=255){return sprintf('#%02x%02x%02x',(int)$m[1],(int)$m[2],(int)$m[3]);}
+    }
+    return null;
+}
+
+function rich_node_color(DOMElement $node): ?string
+{
+    $color=strtolower($node->tagName)==='font'?rich_color($node->getAttribute('color')):null;
+    foreach(explode(';',$node->getAttribute('style')) as $declaration){
+        $parts=explode(':',$declaration,2);
+        if(count($parts)===2&&strtolower(trim($parts[0]))==='color'){$color=rich_color($parts[1])??$color;}
+    }
+    return $color;
+}
+
 function rich_classes(DOMElement $node,string $tag): array
 {
     $valid=['rich-left','rich-center','rich-right','rich-justify','rich-epigraph','rich-img-left','rich-img-center','rich-img-right','rich-w25','rich-w50','rich-w75','rich-w100','rich-font-serif','rich-font-sans','rich-font-mono','rich-size-1','rich-size-2','rich-size-3','rich-size-4','rich-size-5','rich-size-6','rich-size-7'];
@@ -70,7 +91,7 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images): string
     // Never preserve children of executable, foreign or raw-text elements.
     if(in_array($original,['script','style','iframe','object','embed','svg','math','template','noscript','textarea','xmp','plaintext','head','title','link','meta','form','input','button','select','video','audio','canvas'],true)){return '';}
     $tag=match($original){'b'=>'strong','i'=>'em','strike'=>'s','font'=>'span','center'=>'div',default=>$original};
-    $allowed=['p','div','br','h2','h3','h4','strong','em','u','s','sub','sup','span','blockquote','pre','code','ul','ol','li','hr','a','table','thead','tbody','tfoot','tr','td','th','caption','figure','figcaption','img'];
+    $allowed=['p','div','br','h2','h3','h4','strong','em','u','s','sub','sup','span','blockquote','pre','code','ul','ol','li','hr','a','table','thead','tbody','tfoot','tr','td','th','caption','figure','figcaption','img','font'];
     $attrs='';
     if($tag==='img'){
         $src=rich_image($node->getAttribute('src'));
@@ -89,6 +110,9 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images): string
             if(preg_match('/\A(?:[1-9]|[12][0-9]|30)\z/D',$v)){$attrs.=' '.$attribute.'="'.$v.'"';}
         }
     }
+    $color=rich_node_color($node);
+    // A strict hexadecimal presentational attribute works without allowing arbitrary inline CSS.
+    if($tag==='span'&&$color!==null){$tag='font';$attrs.=' color="'.$color.'"';}
     $classes=rich_classes($node,$tag);
     if($original==='center'){$classes[]='rich-center';}
     if($classes){$attrs.=' class="'.e(implode(' ',array_unique($classes))).'"';}
@@ -96,6 +120,7 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images): string
     $children='';
     foreach($node->childNodes as $child){$children.=rich_node($child,$depth+1,$count,$images);}
     if(!in_array($tag,$allowed,true)){return $children;}
+    if($color!==null&&$tag!=='font'){$children='<font color="'.$color.'">'.$children.'</font>';}
     return '<'.$tag.$attrs.'>'.$children.'</'.$tag.'>';
 }
 
