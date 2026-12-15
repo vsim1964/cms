@@ -4,6 +4,12 @@ require __DIR__.'/../core/bootstrap.php';require_installation();
 try{
  $user=require_user();$settings=site_settings();$schema=schema_version(database());$serverVersion=database()->getAttribute(PDO::ATTR_SERVER_VERSION);
  $ready=$schema===CMS_SCHEMA_VERSION;
+ $tableCount=0;$expectedTables=0;$missingTables=[];
+ if(is_superadmin($user)){
+     $actualTables=database()->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+     $expected=backup_tables();$expectedTables=count($expected);
+     $missingTables=array_diff($expected,$actualTables);$tableCount=$expectedTables-count($missingTables);
+ }
  $roleNames=is_superadmin($user)?['Администратор (защищённый)']:($ready?user_role_labels((int)$user['id']):[]);
  $counts=$ready&&is_superadmin($user)?database()->query('SELECT status,COUNT(*) FROM cms_materials GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR):[];
 }catch(Throwable $error){unavailable($error);}
@@ -18,6 +24,6 @@ page_start('Панель управления',true);
 <?php if(is_superadmin($user)): ?><section class="panel"><h2>Пользователи и роли</h2><p>Учётные записи, блокировки и разрешения.</p><div class="form-actions"><a class="button" href="<?= e(url('admin/users.php')) ?>">Пользователи</a><a href="<?= e(url('admin/roles.php')) ?>">Роли</a></div></section><?php endif; ?>
 <?php endif; ?>
 <?php if($ready&&is_superadmin($user)): ?><section class="panel"><h2>Настройки сайта</h2><p>Адреса, меню, главная страница, резервные копии.</p><div class="form-actions"><a class="button" href="<?= e(url('admin/site.php')) ?>">Навигация</a><a href="<?= e(url('admin/maintenance.php')) ?>">Обслуживание</a></div></section><?php endif; ?>
-<?php if(is_superadmin($user)): ?><section class="panel"><h2>Состояние системы</h2><dl><dt>CMS</dt><dd><?= e(CMS_NAME . ' ' . CMS_DISPLAY_VERSION) ?></dd><dt>PHP</dt><dd><?= e(PHP_VERSION) ?></dd><dt>База данных</dt><dd><?= e($serverVersion) ?></dd><dt>Схема БД</dt><dd><?= e($schema) ?></dd><dt>Подключение</dt><dd>Работает</dd></dl></section><?php endif; ?>
+<?php if(is_superadmin($user)): ?><section class="panel"><h2>Состояние системы</h2><dl><dt>CMS</dt><dd><?= e(CMS_NAME . ' ' . CMS_DISPLAY_VERSION) ?></dd><dt>PHP</dt><dd><?= e(PHP_VERSION) ?></dd><dt>База данных</dt><dd><?= e($serverVersion) ?></dd><dt>Схема БД</dt><dd><?= e($schema) ?></dd><dt>Таблицы CMS</dt><dd><?= e($tableCount) ?> из <?= e($expectedTables) ?><?php if($missingTables): ?> (не хватает <?= e(count($missingTables)) ?>)<?php endif; ?></dd><dt>Подключение</dt><dd>Работает</dd></dl></section><?php endif; ?>
 <section class="panel"><h2>Учётная запись</h2><dl><dt>Имя</dt><dd><?= e($user['username']) ?></dd><dt>Роли</dt><dd><?= e(implode(', ',$roleNames)?:'Нет назначенных ролей') ?></dd></dl><?php if($ready): ?><p><a href="<?= e(url('admin/profile.php')) ?>">Изменить пароль</a></p><?php endif; ?><p><a href="<?= e(url()) ?>">Открыть сайт</a></p></section>
 </div><?php page_end(); ?>
