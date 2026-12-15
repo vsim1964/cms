@@ -87,3 +87,12 @@
 
 .rich-svg-dialog{width:min(760px,calc(100% - 32px))}
 .rich-svg-dialog textarea{font-family:monospace;line-height:1.4;white-space:pre;overflow:auto;min-height:240px}
+
+.rich-source-panel{padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+.rich-source-panel label{margin:0;font-weight:600}
+.rich-source-panel .rich-source-text{display:block;box-sizing:border-box;width:100%;min-height:420px;margin:0;padding:12px;border:1px solid #aab8c5;border-radius:5px;background:#f8fafc;color:#172333;font:14px/1.55 Consolas,'Courier New',monospace;tab-size:2;resize:vertical;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.rich-source-hint{margin:3px 0;font-size:13px}
+.rich-toolbar button:disabled,.rich-toolbar input:disabled,.rich-toolbar select:disabled{opacity:.38;cursor:default}
+.rich-toolbar .rich-tool[data-action=source][aria-pressed=true]{background:#d9e8f9;border-color:#8ba8c6}
+.rich-editor.rich-expanded .rich-source-panel{flex:1;min-height:0}
+.rich-editor.rich-expanded .rich-source-text{flex:1;min-height:150px;resize:none}

@@ -150,6 +150,9 @@ if(class_exists('DOMDocument')){
     check(str_contains($clean,'class="rich-center"')&&str_contains($clean,'<strong>Текст</strong>')&&str_contains($clean,'<em>курсив</em>'),'rich formatting');
     check(!preg_match('/script|onclick|javascript:|style=|<svg/i',$clean),'reject executable content');
     check(rich_color('#A1B2C3')==='#a1b2c3'&&rich_color('rgb(12, 34, 56)')==='#0c2238'&&rich_color('rgb(999,0,0)')===null&&rich_color('red;position:fixed')===null,'safe color values');
+    $sourceCheck=rich_clean('<h2>Подзаголовок</h2><p><strong>Жирный</strong> и <em>курсив</em></p><script>alert(1)</script><p onclick="alert(1)">Текст</p>');
+    check($sourceCheck==='<h2>Подзаголовок</h2><p><strong>Жирный</strong> и <em>курсив</em></p><p>Текст</p>','source editor safe formatting');
+    check(rich_clean($sourceCheck)===$sourceCheck&&rich_clean('')==='','source editor round trip and empty content');
     $internal='<a href="material.php?id=25">Статья</a>';
     check(rich_clean($internal)===$internal&&rich_clean(rich_clean($internal))===$internal,'internal link persists');
     check(!str_contains(rich_clean('<a href="../admin/">Опасный путь</a>'),'href='),'reject arbitrary relative link');

@@ -90,6 +90,74 @@ surface.addEventListener("paste",e=>{e.preventDefault();if(busy)return;const tex
 surface.addEventListener("drop",e=>e.preventDefault());
 surface.addEventListener("beforeinput",e=>{if(busy)e.preventDefault();});
 const toolbar=box.querySelector(".rich-toolbar");
+const sourcePanel=box.querySelector("[data-rich-source-panel]"),sourceText=box.querySelector("[data-rich-source]"),sourceButton=toolbar.querySelector('[data-action="source"]');
+let sourceOriginal="",sourceApproved=null,sourcePlain="";
+const sourceActive=()=>!sourcePanel.hidden;
+const visualHint=status.textContent;
+function showSourceMode(active){
+  sourcePanel.hidden=!active;surface.hidden=active;
+  sourceButton.setAttribute("aria-pressed",String(active));
+  sourceButton.title=active?"Вернуться к визуальному редактору":"Показать HTML-код";
+  sourceButton.setAttribute("aria-label",sourceButton.title);
+  for(const control of toolbar.querySelectorAll("button,input,select")){
+    if(control!==sourceButton&&control.dataset.action!=="expand")control.disabled=active;
+  }
+}
+async function checkSource(code){
+  if(new Blob([code]).size>4*1024*1024)throw Error("HTML с изображениями превышает 4 МБ.");
+  const payload=new FormData();
+  payload.append("csrf",form.querySelector('input[name="csrf"]').value);
+  payload.append("source",code);
+  const response=await fetch(box.dataset.sourceUrl,{method:"POST",credentials:"same-origin",cache:"no-store",body:payload});
+  let data;try{data=await response.json();}catch{throw Error("Сервер не принял HTML. Проверьте размер запроса и сеанс входа.");}
+  if(!response.ok||typeof data.html!=="string"||typeof data.text!=="string")throw Error(data.error||"Не удалось проверить HTML.");
+  return data;
+}
+function sourceChecking(active){
+  busy=active;sourceText.readOnly=active;sourceButton.disabled=active;
+  sourcePanel.setAttribute("aria-busy",String(active));
+}
+async function toggleSource(){
+  closeMenu();
+  if(!sourceActive()){
+    pickFigure(null);imagePosition=null;
+    sourceText.value=surface.innerHTML;sourceOriginal=sourceText.value;sourceApproved=null;
+    showSourceMode(true);sourceText.focus();sourceText.setSelectionRange(0,0);
+    tell("Режим HTML. Повторное нажатие на кнопку возвращает к визуальному редактору.");
+    return;
+  }
+  if(sourceText.value===sourceOriginal){
+    showSourceMode(false);sourceApproved=null;restore();tell(visualHint);return;
+  }
+  const raw=sourceText.value;sourceChecking(true);
+  tell("Проверка HTML на сервере…");
+  try{
+    const checked=await checkSource(raw);
+    // Never place unsanitized user source in the live editor DOM.
+    surface.innerHTML=checked.html;
+    sourceApproved=null;range=null;imagePosition=null;
+    showSourceMode(false);restore();
+    tell(checked.html===raw?"HTML применён. Сохраните материал.":"HTML проверен и приведён к допустимой разметке. Сохраните материал.");
+  }catch(e){
+    tell(e.message||"Ошибка проверки HTML. Код сохранён в поле редактора.");
+  }finally{
+    sourceChecking(false);
+    if(sourceActive())sourceText.focus();
+  }
+}
+sourceText.addEventListener("input",()=>{sourceApproved=null;});
+sourceText.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!busy&&box.classList.contains("rich-expanded"))toolbar.querySelector('[data-action="expand"]').click();
+});
+async function prepareSourceSubmit(submitter){
+  const raw=sourceText.value;sourceChecking(true);tell("Проверка HTML перед сохранением…");
+  try{
+    const checked=await checkSource(raw);
+    sourceText.value=checked.html;sourceApproved=sourceText.value;sourcePlain=checked.text;
+  }catch(e){tell(e.message||"Не удалось проверить HTML. Код сохранён в поле редактора.");return;}
+  finally{sourceChecking(false);}
+  if(submitter)form.requestSubmit(submitter);else form.requestSubmit();
+}
 let openMenu=null;
 function closeMenu(focus=false){
   if(!openMenu)return;
@@ -337,7 +405,9 @@ surface.addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault()
 
 box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(busy){tell("Дождитесь завершения обработки изображения.");return;}
+  if(busy){tell("Дождитесь завершения текущей операции.");return;}
+  if(b.dataset.action==="source"){await toggleSource();return;}
+  if(sourceActive()&&b.dataset.action!=="expand")return;
   if(b.dataset.menuToggle){remember();toggleMenu(b);return;}
   const chosenColor=b.dataset.color||(b.dataset.action==="custom-color"?toolbar.querySelector("[data-custom-color]").value:null);
   closeMenu();
@@ -360,7 +430,13 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
 });
 surface.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contains("rich-expanded"))box.querySelector('[data-action="expand"]').click();});
 form.addEventListener("submit",e=>{
-  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open){e.preventDefault();tell("Сначала завершите работу с открытым окном редактора.");return;}
+  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open){e.preventDefault();tell("Сначала завершите текущую операцию редактора.");return;}
+  if(sourceActive()){
+    if(sourceApproved===null||sourceApproved!==sourceText.value){
+      e.preventDefault();void prepareSourceSubmit(e.submitter);return;
+    }
+    html.value=sourceApproved;plain.value=sourcePlain;mode.value="1";return;
+  }
   pickFigure(null);const content=surface.innerHTML;
   if(new Blob([content]).size>4*1024*1024){e.preventDefault();tell("Текст с изображениями превышает 4 МБ.");return;}
   html.value=content;plain.value=surface.innerText;mode.value="1";
