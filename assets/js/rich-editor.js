@@ -240,17 +240,17 @@ function photoOptions(fig=null){
     dialog.showModal();
   });
 }
-function readData(f){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);});}
-async function imageData(f){
-  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(f.type)||f.size>10*1024*1024)throw Error("Выберите JPEG, PNG, WebP или GIF до 10 МБ.");
-  const src=await readData(f),im=new Image();
-  await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error("Не удалось прочитать изображение."));im.src=src;});
-  if(f.size<=1048576&&im.width<=3000&&im.height<=3000)return src;
-  if(f.type==="image/gif")throw Error("GIF должен быть не больше 1 МБ и 3000 пикселей по каждой стороне.");
-  const scale=Math.min(1,1600/Math.max(im.width,im.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(im.width*scale));canvas.height=Math.max(1,Math.round(im.height*scale));canvas.getContext("2d").drawImage(im,0,0,canvas.width,canvas.height);
-  let out=canvas.toDataURL("image/webp",.8);if(out.length>1398100)out=canvas.toDataURL("image/webp",.55);
-  if(out.length>1398100)throw Error("Не удалось уменьшить фото до 1 МБ. Уменьшите его отдельно.");
-  return out;
+let imageOriginal=false;
+async function imageData(f,original=false){
+  if(f.size<1||f.size>5*1024*1024)throw Error("Выберите JPEG, PNG, WebP или GIF до 5 МБ.");
+  const payload=new FormData();
+  payload.append("csrf",form.querySelector('input[name="csrf"]').value);
+  payload.append("image",f);
+  payload.append("original",original?"1":"0");
+  const response=await fetch(box.dataset.imageUrl,{method:"POST",credentials:"same-origin",cache:"no-store",body:payload});
+  let data;try{data=await response.json();}catch{throw Error("Сервер не принял изображение. Проверьте PHP upload_max_filesize и post_max_size.");}
+  if(!response.ok||typeof data.src!=="string"||!/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(data.src))throw Error(data.error||"Не удалось обработать изображение.");
+  return data;
 }
 const svgFile=box.querySelector("[data-rich-svg-file]"),svgDialog=box.querySelector("[data-rich-svg-dialog]"),svgSource=svgDialog.querySelector("[data-svg-source]"),svgError=svgDialog.querySelector("[data-svg-error]"),svgOK=svgDialog.querySelector("[data-svg-ok]"),svgCancel=svgDialog.querySelector("[data-svg-cancel]");
 for(const chooser of [file,svgFile])chooser.addEventListener("cancel",releaseImagePosition);
@@ -300,10 +300,10 @@ file.addEventListener("change",async()=>{
   const f=file.files[0];file.value="";if(!f||busy){releaseImagePosition();return;}
   busy=true;try{
     if(surface.querySelectorAll("img").length>=12)throw Error("Не более 12 фото в одном материале.");
-    const src=await imageData(f),opts=await photoOptions();if(!opts)return;
+    const result=await imageData(f,imageOriginal),src=result.src,opts=await photoOptions();if(!opts)return;
     if(new Blob([surface.innerHTML,src]).size>4*1024*1024-2048)throw Error("Текст вместе с изображениями должен занимать не более 4 МБ.");
     insertImageAtPosition(src,opts);
-    tell("Фото вставлено. Для изменения размера и обтекания щёлкните по нему и нажмите «Настроить изображение».");
+    tell("Изображение вставлено: "+result.width+" × "+result.height+" px, "+Math.ceil(result.bytes/1024)+" КБ (исходный файл "+Math.ceil(result.originalBytes/1024)+" КБ). "+(result.notice||""));
   }catch(e){tell(e.message||"Ошибка загрузки изображения.");}finally{releaseImagePosition();busy=false;}
 });
 
@@ -434,7 +434,7 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   else if(a==="link-remove"){removeLink();}
   else if(a==="table")dimensions();
   else if(["row-add","col-add","row-del","col-del","table-del"].includes(a))tableAction(a);
-  else if(a==="image"){markImagePosition();file.click();}
+  else if(a==="image"||a==="image-original"){imageOriginal=a==="image-original";markImagePosition();file.click();}
   else if(a==="svg-file"){markImagePosition();svgFile.click();}
   else if(a==="svg-code"){markImagePosition();svgSource.value="";svgMessage();svgDialog.showModal();svgSource.focus();}
   else if(a==="image-edit"||a==="image-del"){

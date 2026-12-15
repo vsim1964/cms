@@ -26,7 +26,7 @@ try{
    if(!valid_label($siteName)){throw new InvalidArgumentException('Название сайта: от 1 до 160 символов.');}
    $data=theme_normalize($data);
    $file=$_FILES['logo']??[];
-   $newLogo=save_image(is_array($file)?$file:[]);
+   $newLogo=save_image(is_array($file)?$file:[],true);
    $nextLogo=$newLogo??(post_string('remove_logo')==='1'?'':$logo);
    theme_save($key,$data,$siteName,$nextLogo,$action==='activate');
    if($logo!==$nextLogo&&$logo!==''){remove_image($logo);}

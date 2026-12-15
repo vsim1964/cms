@@ -63,7 +63,7 @@ try {
                 $newImage = null;
                 try {
                     $file = $_FILES['image'] ?? [];
-                    $newImage = save_image(is_array($file) ? $file : []);
+                    $newImage = save_image(is_array($file) ? $file : [],post_string('image_original')==='1');
                     $image = $newImage ?? (post_string('remove_image') === '1' ? null : $oldImage);
                     save_typed_material($id, $data, $image, (int) $user['id'], $typeId, $values, $selectedTerms);
                     if ($oldImage !== $image) {
@@ -98,7 +98,8 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <label for="image">Изображение</label>
 <?php if ($oldImage): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id)) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Удалить текущее изображение</label><?php endif; ?>
 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
-<small>JPEG, PNG, WebP, GIF; до 5 МБ, с учётом настроек PHP. Новое изображение заменяет прежнее.</small>
+<label class="checkbox-label"><input type="checkbox" name="image_original" value="1"> Загрузить обложку без оптимизации</label>
+<small>JPEG, PNG, WebP, GIF; до 5 МБ, с учётом настроек PHP. Новое изображение заменяет прежнее. Автоматическая оптимизация применяется при загрузке нового файла.</small>
 <?php if($definitions): ?><h2 class="field-heading">Дополнительные поля</h2><?php foreach($definitions as $field){render_custom_field($field,$values[$field['id']]??'',$id);} ?><?php endif; ?>
 <?php render_taxonomy_fields($groups,$selectedTerms); ?>
 <input type="hidden" name="form_complete" value="1">

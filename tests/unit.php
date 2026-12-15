@@ -4,6 +4,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../core/http.php';
 require __DIR__ . '/../core/database.php';
 require __DIR__ . '/../modules/materials/model.php';
+require __DIR__ . '/../modules/materials/optimization.php';
 require __DIR__ . '/../modules/materials/images.php';
 require __DIR__ . '/../modules/materials/svg.php';
 require __DIR__ . '/../modules/materials/rich.php';
@@ -211,4 +212,35 @@ if(class_exists('DOMDocument')){
     try{rich_clean($short);check(false,'missing image reference rejected');}catch(InvalidArgumentException $e){check(true,'missing image reference rejected');}
     try{rich_source_images('{"cms-image:1":"https://example.org/image.png"}');check(false,'remote dictionary URL rejected');}catch(InvalidArgumentException $e){check(true,'remote dictionary URL rejected');}
 }
+$optimization=image_optimization_settings([]);
+check($optimization===['enabled'=>true,'quality'=>85,'max_side'=>'2400','png'=>true],'image optimization defaults');
+check(image_fit_dimensions(4000,3000,2400)===[2400,1800]&&image_fit_dimensions(600,400,2400)===[600,400],'resize without enlargement');
+$pixelData="\x00\xff\x00\x00\x80";
+$rgbaPng="\x89PNG\r\n\x1a\n".image_png_chunk('IHDR',pack('NNCCCCC',1,1,8,6,0,0,0)).image_png_chunk('IDAT',gzcompress($pixelData,0)).image_png_chunk('IEND','');
+$pngResult=image_png_optimize($rgbaPng);
+check(!$pngResult['simple']&&!$pngResult['animated']&&strlen($pngResult['raw'])<=strlen($rgbaPng),'transparent PNG is preserved');
+$pngOutput=image_optimized_raster(['raw'=>$rgbaPng,'mime'=>'image/png','width'=>1,'height'=>1,'path'=>''],$optimization,true);
+check($pngOutput['mime']==='image/png'&&$pngOutput['width']===1&&$pngOutput['height']===1,'transparent PNG not converted by GD');
+$riffChunk='VP8X'.pack('V',10)."\x02".str_repeat("\0",9);
+$riff='RIFF'.pack('V',strlen($riffChunk)+4).'WEBP'.$riffChunk;
+check(image_webp_flags($riff)['animated'],'WebP animation flag');
+if(image_optimizer_available()){
+    $im=imagecreatetruecolor(32,24);imagefill($im,0,0,imagecolorallocate($im,120,70,20));
+    ob_start();imagejpeg($im,null,95);$jpeg=ob_get_clean();
+    $temp=tempnam(sys_get_temp_dir(),'cms-jpeg-');file_put_contents($temp,$jpeg);
+    try{
+        if(function_exists('exif_read_data')){
+            // TIFF IFD0 with orientation 6 (90 degrees clockwise).
+            $tiff='II'.pack('vV',42,8).pack('v',1).pack('vvVv',0x112,3,1,6)."\0\0".pack('V',0);
+            $app="Exif\0\0".$tiff;
+            $rotated=substr($jpeg,0,2)."\xff\xe1".pack('n',strlen($app)+2).$app.substr($jpeg,2);
+            file_put_contents($temp,$rotated);
+            check(image_jpeg_orientation($temp)===6,'read EXIF orientation');
+            $out=image_optimized_raster(['raw'=>$rotated,'mime'=>'image/jpeg','width'=>32,'height'=>24,'path'=>$temp],$optimization,true);
+            check($out['mime']==='image/webp'&&$out['width']===24&&$out['height']===32,'JPEG converted and oriented');
+        }
+        $preserved=image_optimized_raster(['raw'=>$jpeg,'mime'=>'image/jpeg','width'=>32,'height'=>24,'path'=>$temp],array_replace($optimization,['enabled'=>false]),true);
+        check($preserved['raw']===$jpeg&&$preserved['mime']==='image/jpeg','original upload unchanged');
+    }finally{@unlink($temp);}
+}else{echo "SKIP: GD WebP integration tests require PHP GD.\n";}
 echo "All unit checks passed.\n";

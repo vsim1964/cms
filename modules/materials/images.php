@@ -9,29 +9,22 @@ function image_path(string $name): ?string
     return CMS_ROOT . '/uploads/' . $name;
 }
 
-function save_image(array $file): ?string
+function save_image(array $file,bool $original=false): ?string
 {
-    $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
-    if ($error === UPLOAD_ERR_NO_FILE) {
-        return null;
-    }
-    if ($error !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
-        throw new InvalidArgumentException('Не удалось загрузить изображение. Проверьте ограничения PHP.');
-    }
-    $size = filesize($file['tmp_name']);
-    if ($size === false || $size < 1 || $size > 5 * 1024 * 1024) {
-        throw new InvalidArgumentException('Размер изображения не должен превышать 5 МБ.');
-    }
-    $info = @getimagesize($file['tmp_name']);
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-    $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-    if (!$info || !isset($types[$mime]) || ($info['mime'] ?? '') !== $mime || $info[0] > 10000 || $info[1] > 10000) {
-        throw new InvalidArgumentException('Допустимы изображения JPEG, PNG, WebP и GIF до 10000 пикселей по каждой стороне.');
-    }
-    $name = bin2hex(random_bytes(16)) . '.' . $types[$mime];
-    if (!move_uploaded_file($file['tmp_name'], image_path($name))) {
-        throw new InvalidArgumentException('Не удалось сохранить изображение. Проверьте папку uploads.');
-    }
+    $image=image_uploaded_raster($file);
+    if($image===null){return null;}
+    $options=image_optimization_settings(site_settings());
+    if($original){$options['enabled']=false;}
+    $result=image_optimized_raster($image,$options);
+    $types=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'];
+    $name=bin2hex(random_bytes(16)).'.'.$types[$result['mime']];
+    $path=image_path($name);
+    $stream=@fopen($path,'xb');
+    if(!$stream){throw new InvalidArgumentException('Не удалось сохранить изображение. Проверьте папку uploads.');}
+    try{
+        if(fwrite($stream,$result['raw'])!==strlen($result['raw'])){throw new InvalidArgumentException('Не удалось записать изображение.');}
+    }catch(Throwable $error){fclose($stream);@unlink($path);throw $error;}
+    fclose($stream);
     return $name;
 }
 
