@@ -126,3 +126,40 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
 }
+
+
+/* Full-size image viewer on material pages (not inside the editable surface). */
+.cms-zoomable-image{cursor:zoom-in}
+.cms-zoomable-image:focus-visible{outline:2px solid #175fa8;outline-offset:3px}
+html.cms-image-viewer-open{overflow:hidden}
+.cms-image-viewer{
+    box-sizing:border-box;width:min(96vw,1400px);max-width:96vw;
+    max-height:96vh;max-height:96dvh;margin:auto;padding:0;border:0;
+    border-radius:8px;background:#181b20;color:#f5f5f5;overflow:hidden;
+}
+.cms-image-viewer::backdrop{background:rgba(0,0,0,.82)}
+.cms-image-viewer-shell{display:flex;flex-direction:column;max-height:96vh;max-height:96dvh}
+.cms-image-viewer-bar{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:10px 12px}
+.cms-image-viewer-size{margin-right:auto;font-size:.85rem;color:#ddd}
+.cms-image-viewer .cms-image-viewer-zoom,.cms-image-viewer .cms-image-viewer-close{
+    background:#353b45;color:#fff;border:1px solid #626a75;padding:7px 12px;
+    border-radius:5px;font-size:.9rem;cursor:pointer
+}
+.cms-image-viewer .cms-image-viewer-zoom:hover,.cms-image-viewer .cms-image-viewer-close:hover,
+.cms-image-viewer .cms-image-viewer-zoom:focus-visible,.cms-image-viewer .cms-image-viewer-close:focus-visible{
+    background:#4b5563;outline:2px solid #a7c7ee;outline-offset:2px
+}
+.cms-image-viewer-stage{box-sizing:border-box;min-height:0;overflow:auto;padding:8px 12px;flex:1 1 auto}
+.cms-image-viewer .cms-image-viewer-image{
+    display:block;width:auto;height:auto;max-width:100%;
+    max-height:calc(96vh - 135px);max-height:calc(96dvh - 135px);
+    margin:0 auto;object-fit:contain;cursor:zoom-in;background:transparent;
+}
+.cms-image-viewer-actual .cms-image-viewer-image{max-width:none;max-height:none;cursor:zoom-out}
+.cms-image-viewer-caption{margin:0;padding:10px 16px 14px;color:#eee;text-align:center;font-size:.9rem;line-height:1.4;max-height:18vh;overflow:auto;overflow-wrap:anywhere}
+.cms-image-viewer-caption[hidden]{display:none}
+@media(max-width:520px){
+    .cms-image-viewer{width:98vw;max-width:98vw}
+    .cms-image-viewer-bar{gap:6px;padding:8px}
+    .cms-image-viewer-stage{padding:4px}
+}

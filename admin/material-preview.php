@@ -10,4 +10,6 @@ try{
 page_start('Предпросмотр материала',true);
 ?><p><a href="<?= e(url('admin/materials.php')) ?>">Материалы</a> · Предпросмотр (публичные поля)</p><?php
 require theme_template('material');
-render_material_actions($user,$row,(int)$type['id']);page_end();
+render_material_actions($user,$row,(int)$type['id']);
+echo '<script src="'.e(url('assets/js/image-viewer.js?v='.CMS_VERSION)).'" defer></script>';
+page_end();
