@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../core/bootstrap.php';
 require_installation();
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_taxonomy');if(!materials_ready()){redirect('admin/');}
  $id=material_id($_GET['vocab']??'');$vocab=vocabulary($id);if(!$vocab){not_found();}
  $terms=taxonomy_tree(vocabulary_terms($id));
 }catch(Throwable $error){unavailable($error);}

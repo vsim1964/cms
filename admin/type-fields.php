@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../core/bootstrap.php';
 require_installation();
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_types');if(!materials_ready()){redirect('admin/');}
  $id=material_id($_GET['id']??'');$type=content_type($id);if(!$type){not_found();}$fields=content_fields($id);$kinds=field_types();
 }catch(Throwable $error){unavailable($error);}
 page_start('Поля типа',true);

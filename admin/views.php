@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../core/bootstrap.php';
 require_installation();
-try{require_admin();if(!materials_ready()){redirect('admin/');}$rows=views_list();}catch(Throwable $error){unavailable($error);}
+try{require_permission('manage_views');if(!materials_ready()){redirect('admin/');}$rows=views_list();}catch(Throwable $error){unavailable($error);}
 page_start('Представления',true);
 ?>
 <div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a> / Структура</p><h1>Представления</h1></div><a class="button" href="<?= e(url('admin/view-edit.php')) ?>">Создать представление</a></div>

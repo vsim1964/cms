@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_themes');if(!materials_ready()){redirect('admin/');}
  $themes=theme_registry();$state=theme_public_state();
  $key=$_GET['theme']??$state['key'];
  if(!is_string($key)||!isset($themes[$key])){not_found();}

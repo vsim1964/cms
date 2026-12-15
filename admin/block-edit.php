@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_blocks');if(!materials_ready()){redirect('admin/');}
  $id=material_id($_GET['id']??'');$row=$id?block_find($id):null;if(isset($_GET['id'])&&!$row){not_found();}
  $regions=block_regions();$kinds=block_kinds();$scopes=block_scopes();
  $views=views_list();$vocabs=vocabularies();$types=content_types();

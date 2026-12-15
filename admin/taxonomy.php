@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../core/bootstrap.php';
 require_installation();
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_taxonomy');if(!materials_ready()){redirect('admin/');}
  $rows=vocabularies();
 }catch(Throwable $error){unavailable($error);}
 page_start('Таксономия',true);

@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../core/bootstrap.php';
 require_installation();
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_views');if(!materials_ready()){redirect('admin/');}
  $row=view_find(material_id($_GET['id']??''));if(!$row){not_found();}
  $catalog=view_catalog();$config=view_normalize_config(view_decode($row),$catalog,content_types());
  $active=view_public_filters($config,$catalog,$_GET);

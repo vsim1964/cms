@@ -140,6 +140,13 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
             $stmt->execute([$id]);
             if ((int)$stmt->fetchColumn()!==$typeId) { throw new InvalidArgumentException('Материал больше не существует или его тип изменился.'); }
         }
+        $actor=current_user();
+        if(!$actor||(int)$actor['id']!==$author){throw new InvalidArgumentException('Сеанс завершён.');}
+        if($id){
+            $lock=$pdo->prepare('SELECT * FROM cms_materials WHERE id=? FOR UPDATE');$lock->execute([$id]);$original=$lock->fetch();
+            if(!$original||!material_permission($actor,'edit',$original,$typeId)){throw new InvalidArgumentException('Нет разрешения на редактирование материала.');}
+        }elseif(!has_permission($actor,'create',$typeId)){throw new InvalidArgumentException('Нет разрешения на создание материала.');}
+        if($data['status']==='published'&&!has_permission($actor,'publish',$typeId)){throw new InvalidArgumentException('Нет разрешения на публикацию.');}
         $saved=material_save($id,$data,$image,$author);
         if (!$id) {
             $pdo->prepare('INSERT INTO cms_material_type_map (material_id,type_id) VALUES (?,?)')->execute([$saved,$typeId]);

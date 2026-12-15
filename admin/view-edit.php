@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';$warning='';
 try{
-    require_admin();if(!materials_ready()){redirect('admin/');}
+    require_permission('manage_views');if(!materials_ready()){redirect('admin/');}
     $id=material_id($_GET['id']??'');$row=$id?view_find($id):null;if(isset($_GET['id'])&&!$row){not_found();}
     $types=content_types();$catalog=view_catalog();
     $data=$row??['machine_name'=>'','label'=>'','description'=>'','enabled'=>1];

@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_taxonomy');if(!materials_ready()){redirect('admin/');}
  $id=material_id($_GET['id']??'');$row=$id?vocabulary($id):null;if(isset($_GET['id'])&&!$row){not_found();}
  $data=$row??['label'=>'','machine_name'=>'','description'=>''];
  if($_SERVER['REQUEST_METHOD']==='POST'){

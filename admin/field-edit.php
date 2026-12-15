@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_types');if(!materials_ready()){redirect('admin/');}
  $typeId=material_id($_GET['type']??'');$type=content_type($typeId);if(!$type){not_found();}
  $id=material_id($_GET['id']??'');$field=$id?content_field($typeId,$id):null;if(isset($_GET['id'])&&!$field){not_found();}
  $kinds=field_types();

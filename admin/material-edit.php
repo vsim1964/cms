@@ -4,7 +4,7 @@ require __DIR__ . '/../core/bootstrap.php';
 require_installation();
 $errors = [];
 try {
-    $user = require_admin();
+    $user = require_material_access();
     if (!materials_ready()) {
         redirect('admin/');
     }
@@ -19,6 +19,8 @@ try {
     $type = $id ? content_type_for_material($id) : content_type(material_id($_GET['type'] ?? ''));
     if (!$type) { not_found(); }
     $typeId = (int)$type['id'];
+    if($id?!material_permission($user,'edit',$row,$typeId):!has_permission($user,'create',$typeId)){access_denied();}
+    $canPublish=has_permission($user,'publish',$typeId);
     $definitions = content_fields($typeId);
     $values = $id ? field_values($id) : [];
     $groups = taxonomy_groups($typeId);
@@ -34,6 +36,7 @@ try {
                 'material_date'=>post_string('material_date'),
                 'status'=>post_string('status'),
             ];
+            if(!$canPublish&&$data['status']!=='draft'){access_denied();}
             $errors = validate_material($data);
             [$values,$fieldErrors] = submitted_fields($definitions,$_POST['custom'] ?? [],$id);
             $errors = array_merge($errors,$fieldErrors);
@@ -79,7 +82,7 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <label for="body">Текст</label><textarea id="body" name="body" rows="10"><?= e($data['body']) ?></textarea>
 <small>Обычный текст; переносы строк сохраняются. Визуальный редактор пока не предусмотрен.</small>
 <div class="fields"><div><label for="material_date">Дата материала</label><input id="material_date" name="material_date" type="date" required value="<?= e($data['material_date']) ?>"></div>
-<div><label for="status">Статус</label><select id="status" name="status"><option value="draft" <?= $data['status']==='draft'?'selected':'' ?>>Черновик</option><option value="published" <?= $data['status']==='published'?'selected':'' ?>>Опубликован</option></select></div></div>
+<div><label for="status">Статус</label><select id="status" name="status"><option value="draft" <?= $data['status']==='draft'?'selected':'' ?>>Черновик</option><?php if($canPublish): ?><option value="published" <?= $data['status']==='published'?'selected':'' ?>>Опубликован</option><?php endif; ?></select></div></div>
 <label for="image">Изображение</label>
 <?php if ($oldImage): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id)) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Удалить текущее изображение</label><?php endif; ?>
 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">

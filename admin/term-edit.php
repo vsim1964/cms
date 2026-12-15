@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_taxonomy');if(!materials_ready()){redirect('admin/');}
  $vocabId=material_id($_GET['vocab']??'');$vocab=vocabulary($vocabId);if(!$vocab){not_found();}
  $id=material_id($_GET['id']??'');$row=$id?taxonomy_term($id):null;
  if(isset($_GET['id'])&&(!$row||(int)$row['vocabulary_id']!==$vocabId)){not_found();}

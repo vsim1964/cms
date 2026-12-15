@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../core/bootstrap.php';
 require_installation();
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_blocks');if(!materials_ready()){redirect('admin/');}
  $id=material_id($_GET['id']??'');$row=block_find($id);if(!$row){not_found();}
  if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();database()->prepare('DELETE FROM cms_blocks WHERE id=?')->execute([$id]);redirect('admin/blocks.php?saved=1');}
 }catch(Throwable $error){unavailable($error);}

@@ -12,6 +12,8 @@ require __DIR__ . '/../modules/views/model.php';
 require __DIR__ . '/../modules/references/model.php';
 require __DIR__ . '/../modules/blocks/model.php';
 require __DIR__ . '/../modules/themes/model.php';
+require __DIR__ . '/../modules/users/model.php';
+require __DIR__ . '/../modules/users/permissions.php';
 
 function check(bool $condition, string $name): void
 {
@@ -108,4 +110,21 @@ check(isset(theme_registry()['modern'],theme_registry()['classic'],theme_registr
 $GLOBALS['cms_render_theme']='modern';
 check(is_file(theme_template('material'))&&is_file(theme_template('view-results')),'template fallback');
 try{theme_template('../config/local');check(false,'invalid slot accepted');}catch(InvalidArgumentException $e){check(true,'invalid template slot rejected');}
+$actor=['id'=>8,'role'=>'member','grants'=>['global'=>['view_own'],'types'=>[2=>['create','edit_own','delete_own']]]];
+$own=['author_id'=>8,'status'=>'draft'];$other=['author_id'=>9,'status'=>'draft'];
+check(has_permission($actor,'create',2)&&!has_permission($actor,'create',3),'type permission');
+check(material_permission($actor,'edit',$own,2)&&!material_permission($actor,'edit',$other,2),'own edit');
+check(material_can_read($actor,$own,3)&&!material_can_read($actor,$other,2),'draft visibility');
+check(!material_permission($actor,'edit',array_replace($own,['status'=>'published']),2),'published editing needs publish');
+check(!material_permission($actor,'delete',array_replace($own,['status'=>'published']),2),'published deletion needs publish');
+check(material_can_read(null,array_replace($other,['status'=>'published']),2),'public published');
+check(!has_permission($actor,'manage_users')&&!has_permission($actor,'manage_types'),'no privilege escalation');
+check(has_permission(['role'=>'administrator'],'manage_types'),'protected administrator');
+[$sql,$params]=material_access_sql($actor);
+check(str_contains($sql,'author_id=?')&&str_contains($sql,'t.id IN (?)')&&in_array(8,$params,true),'scoped admin list SQL');
+check(normalize_grants(['create','create'],[2=>['edit_own','edit_own']],[2])===['global'=>['create'],'types'=>[2=>['edit_own']]],'role permission normalization');
+foreach([[['manage_users'],[]],[[],[99=>['create']]],[[],[2=>['manage_themes']]]] as [$g,$t]){
+    try{normalize_grants($g,$t,[2]);check(false,'invalid grant accepted');}catch(InvalidArgumentException $e){check(true,'invalid grant rejected');}
+}
+check(valid_user_password('123456789012')&&!valid_user_password('short')&&!valid_user_password(str_repeat('x',73)),'password boundaries');
 echo "All unit checks passed.\n";

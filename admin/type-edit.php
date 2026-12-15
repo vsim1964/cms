@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try {
-    require_admin();
+    require_permission('manage_types');
     if(!materials_ready()){redirect('admin/');}
     $id=material_id($_GET['id']??'');
     $type=$id?content_type($id):null;

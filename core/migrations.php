@@ -64,6 +64,13 @@ function update_schema(PDO $pdo): void
         if($version===7){
             apply_sql_file($pdo,'008_themes.sql');
             $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(8)');
+            $version=8;
+        }
+        if($version===8){
+            apply_sql_file($pdo,'009_users.sql');
+            $pdo->beginTransaction();
+            try{seed_roles($pdo);$pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(9)');$pdo->commit();}
+            catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

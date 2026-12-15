@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-const CMS_VERSION = '0.8.0';
-const CMS_SCHEMA_VERSION = 8;
+const CMS_VERSION = '0.9.0';
+const CMS_SCHEMA_VERSION = 9;
 const CMS_ROOT = __DIR__ . '/..';
 const CMS_CONFIG = CMS_ROOT . '/config/local.php';
 
@@ -24,6 +24,8 @@ require_once CMS_ROOT . '/modules/references/view.php';
 require_once CMS_ROOT . '/modules/blocks/model.php';
 require_once CMS_ROOT . '/modules/blocks/view.php';
 require_once CMS_ROOT . '/modules/themes/model.php';
+require_once CMS_ROOT . '/modules/users/model.php';
+require_once CMS_ROOT . '/modules/users/permissions.php';
 
 date_default_timezone_set('UTC');
 header('Content-Type: text/html; charset=UTF-8');

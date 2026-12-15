@@ -4,7 +4,7 @@ require __DIR__ . '/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try {
-    require_admin();
+    $user=require_material_access();
     if (!materials_ready()) {
         redirect('admin/');
     }
@@ -13,13 +13,14 @@ try {
     if (!$row) {
         not_found();
     }
+    $type=content_type_for_material($id);if(!$type||!material_permission($user,'delete',$row,(int)$type['id'])){access_denied();}
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         verify_csrf();
         try{
-            material_delete($id);
-            remove_image($row['image_name']);
+            $image=delete_managed_material($id);
+            remove_image($image);
             redirect('admin/materials.php?deleted=1');
-        }catch(PDOException $error){
+        }catch(InvalidArgumentException $error){access_denied();}catch(PDOException $error){
             if((int)($error->errorInfo[1]??0)===1451){$errorMessage='На этот материал ссылаются другие материалы. Сначала удалите ссылки в их полях.';}else{throw $error;}
         }
     }

@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__.'/../core/bootstrap.php';
 require_installation();
 try{
- require_admin();if(!materials_ready()){redirect('admin/');}
+ require_permission('manage_blocks');if(!materials_ready()){redirect('admin/');}
  $blocks=blocks_list();$regions=block_regions();$kinds=block_kinds();$scopes=block_scopes();
  $types=[];foreach(content_types() as $type){$types[(int)$type['id']]=$type['label'];}
 }catch(Throwable $error){unavailable($error);}

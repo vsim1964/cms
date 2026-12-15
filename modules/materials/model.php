@@ -76,3 +76,25 @@ function material_delete(int $id): void
     $stmt = database()->prepare('DELETE FROM cms_materials WHERE id=?');
     $stmt->execute([$id]);
 }
+
+function managed_material_list(array $user,int $page,string $filter='',int $typeId=0): array
+{
+    [$condition,$params]=material_access_sql($user);
+    $conditions=[$condition];
+    if(in_array($filter,['draft','published'],true)){$conditions[]='m.status=?';$params[]=$filter;}
+    if($typeId){$conditions[]='t.id=?';$params[]=$typeId;}
+    $offset=(max(1,min(100000,$page))-1)*20;
+    $stmt=database()->prepare('SELECT m.id,m.title,m.material_date,m.status,m.author_id,u.username,t.label AS type_label,t.id AS type_id FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types t ON t.id=mt.type_id JOIN cms_users u ON u.id=m.author_id WHERE '.implode(' AND ',$conditions).' ORDER BY m.material_date DESC,m.id DESC LIMIT 21 OFFSET '.$offset);
+    $stmt->execute($params);return $stmt->fetchAll();
+}
+
+function delete_managed_material(int $id): ?string
+{
+    $pdo=database();$pdo->beginTransaction();
+    try{
+        $q=$pdo->prepare('SELECT m.*,mm.type_id FROM cms_materials m JOIN cms_material_type_map mm ON mm.material_id=m.id WHERE m.id=? FOR UPDATE');
+        $q->execute([$id]);$row=$q->fetch();$actor=current_user();
+        if(!$row||!material_permission($actor,'delete',$row,(int)$row['type_id'])){throw new InvalidArgumentException('Нет разрешения на удаление материала.');}
+        material_delete($id);$pdo->commit();return $row['image_name'];
+    }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+}

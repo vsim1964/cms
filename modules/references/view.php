@@ -6,6 +6,8 @@ function render_reference_field(array $field,array $selected,int $sourceId): voi
     $id=(int)$field['id'];$settings=reference_settings($id);
     if(!$settings){echo '<p class="notice error">Настройки ссылки отсутствуют.</p>';return;}
     $multiple=(bool)$settings['multiple_flag'];$candidates=reference_candidates((int)$settings['target_type_id'],false,$sourceId);
+    $visible=array_map('intval',array_column($candidates,'id'));
+    foreach($selected as $selectedId){if(!in_array($selectedId,$visible,true)){$candidates[]=['id'=>$selectedId,'title'=>'Недоступный связанный материал','status'=>'draft'];}}
     ?><fieldset class="reference-picker" data-reference-picker><legend><?= e($field['label']) ?><?= $field['required_flag']?' *':'' ?></legend>
     <p class="muted">Тип: <?= e($settings['target_label']) ?> · <?= $multiple?'Несколько материалов (до 100)':'Один материал' ?></p>
     <label>Поиск по названию<input type="search" data-reference-search placeholder="Введите часть названия" autocomplete="off"></label>

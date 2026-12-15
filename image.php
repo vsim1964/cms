@@ -5,7 +5,7 @@ require_installation();
 try {
     $id = material_id($_GET['id'] ?? '');
     $row = materials_ready() ? material_find($id) : null;
-    if (!$row || !$row['image_name'] || ($row['status'] !== 'published' && !current_user())) {
+    if (!$row || !$row['image_name'] || ($row['status'] !== 'published' && !material_can_read(current_user(),$row,(int)(content_type_for_material($id)['id']??0)))) {
         http_response_code(404);
         exit;
     }

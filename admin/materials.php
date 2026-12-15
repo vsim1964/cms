@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/../core/bootstrap.php';
 require_installation();
 try {
-    require_admin();
+    $user=require_material_access();
     if (!materials_ready()) {
         redirect('admin/');
     }
@@ -13,15 +13,15 @@ try {
     $types = content_types();
     $typeId = material_id($_GET['type'] ?? '');
     if ($typeId && !content_type($typeId)) { $typeId=0; }
-    $rows = material_list(false, $page, $filter, $typeId);
+    $rows = managed_material_list($user,$page,$filter,$typeId);
 } catch (Throwable $error) {
     unavailable($error);
 }
 page_start('Материалы', true);
 ?>
 <div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a> / Материалы</p><h1>Материалы</h1></div>
-<a class="button" href="<?= e(url('admin/material-create.php')) ?>">Создать материал</a></div>
-<p><a href="<?= e(url('admin/types.php')) ?>">Настроить типы и поля</a></p>
+<?php if(any_content_permission($user,'create')): ?><a class="button" href="<?= e(url('admin/material-create.php')) ?>">Создать материал</a><?php endif; ?></div>
+<?php if(has_permission($user,'manage_types')): ?><p><a href="<?= e(url('admin/types.php')) ?>">Настроить типы и поля</a></p><?php endif; ?>
 <?php if (isset($_GET['saved'])): ?><p class="notice">Материал сохранён.</p><?php endif; ?>
 <?php if (isset($_GET['deleted'])): ?><p class="notice">Материал удалён.</p><?php endif; ?>
 <section class="panel">
@@ -32,9 +32,9 @@ page_start('Материалы', true);
 </div>
 <form class="filter-types" method="get"><input type="hidden" name="status" value="<?= e($filter) ?>"><label for="type">Тип материала</label><select id="type" name="type"><option value="0">Все типы</option><?php foreach($types as $type): ?><option value="<?= e($type['id']) ?>" <?= (int)$type['id']===$typeId?'selected':'' ?>><?= e($type['label']) ?></option><?php endforeach; ?></select><button>Показать</button></form>
 <?php if (!$rows): ?><p>Материалов нет.</p><?php else: ?>
-<div class="table-wrap"><table><thead><tr><th>Заголовок</th><th>Тип</th><th>Дата</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Заголовок</th><th>Тип</th><th>Дата</th><th>Автор</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
 <?php foreach (array_slice($rows,0,20) as $row): ?>
-<tr><td><?= e($row['title']) ?></td><td><?= e($row['type_label']) ?></td><td><?= e($row['material_date']) ?></td><td><span class="status <?= e($row['status']) ?>"><?= $row['status']==='published'?'Опубликован':'Черновик' ?></span></td><td class="actions"><a href="<?= e(url('admin/material-edit.php?id=' . $row['id'])) ?>">Изменить</a><?php if ($row['status']==='published'): ?> <a href="<?= e(url('material.php?id=' . $row['id'])) ?>">Открыть</a><?php endif; ?> <a class="danger-link" href="<?= e(url('admin/material-delete.php?id=' . $row['id'])) ?>">Удалить</a></td></tr>
+<tr><td><?= e($row['title']) ?></td><td><?= e($row['type_label']) ?></td><td><?= e($row['material_date']) ?></td><td><?= e($row['username']) ?></td><td><span class="status <?= e($row['status']) ?>"><?= $row['status']==='published'?'Опубликован':'Черновик' ?></span></td><td class="actions"><?php if(material_permission($user,'edit',$row,(int)$row['type_id'])): ?><a href="<?= e(url('admin/material-edit.php?id=' . $row['id'])) ?>">Изменить</a><?php endif; ?><?php if ($row['status']==='published'): ?> <a href="<?= e(url('material.php?id=' . $row['id'])) ?>">Открыть</a><?php endif; ?> <?php if(material_permission($user,'delete',$row,(int)$row['type_id'])): ?><a class="danger-link" href="<?= e(url('admin/material-delete.php?id=' . $row['id'])) ?>">Удалить</a><?php endif; ?> <?php if($row['status']==='draft'&&material_can_read($user,$row,(int)$row['type_id'])): ?><a href="<?= e(url('admin/material-preview.php?id='.$row['id'])) ?>">Просмотр</a><?php endif; ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
 <?php endif; ?>
 <div class="pagination"><?php if ($page>1): ?><a href="<?= e(url('admin/materials.php?status='.$filter.'&type='.$typeId.'&page='.($page-1))) ?>">Назад</a><?php endif; ?><?php if (count($rows)>20 && $page<100000): ?><a href="<?= e(url('admin/materials.php?status='.$filter.'&type='.$typeId.'&page='.($page+1))) ?>">Далее</a><?php endif; ?></div>

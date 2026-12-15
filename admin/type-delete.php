@@ -4,7 +4,7 @@ require __DIR__.'/../core/bootstrap.php';
 require_installation();
 $errorMessage='';
 try{
-    require_admin();if(!materials_ready()){redirect('admin/');}
+    require_permission('manage_types');if(!materials_ready()){redirect('admin/');}
     $id=material_id($_GET['id']??'');$type=content_type($id);if(!$type){not_found();}
     if($_SERVER['REQUEST_METHOD']==='POST'){
         verify_csrf();
