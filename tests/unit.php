@@ -138,6 +138,7 @@ check(count(backup_tables())===27&&count(array_unique(backup_tables()))===27,'ba
 $ordered=backup_parent_order([['id'=>2,'vocabulary_id'=>1,'parent_id'=>1],['id'=>1,'vocabulary_id'=>1,'parent_id'=>null]],'vocabulary_id');
 check(array_column($ordered,'id')===[1,2],'restore parent order');
 try{backup_parent_order([['id'=>1,'menu_id'=>1,'parent_id'=>2],['id'=>2,'menu_id'=>1,'parent_id'=>1]],'menu_id');check(false,'cyclic backup accepted');}catch(InvalidArgumentException $e){check(true,'cyclic backup rejected');}
+check(rich_material_target('material.php?id=25')===25&&rich_material_target('material.php?id=0')===0&&rich_material_target('../material.php?id=25')===0&&rich_material_target('material.php?id=25&x=1')===0,'internal link target validation');
 check(rich_link('https://example.org/page')&&!rich_link('javascript:alert(1)')&&!rich_link('https://example.org/a b'),'rich link schemes');
 check(plain_to_rich('<b>Текст</b>')==='<p>&lt;b&gt;Текст&lt;/b&gt;</p>','legacy text escaping');
 if(class_exists('DOMDocument')){
@@ -145,6 +146,9 @@ if(class_exists('DOMDocument')){
     check(str_contains($clean,'class="rich-center"')&&str_contains($clean,'<strong>Текст</strong>')&&str_contains($clean,'<em>курсив</em>'),'rich formatting');
     check(!preg_match('/script|onclick|javascript:|style=|<svg/i',$clean),'reject executable content');
     check(rich_color('#A1B2C3')==='#a1b2c3'&&rich_color('rgb(12, 34, 56)')==='#0c2238'&&rich_color('rgb(999,0,0)')===null&&rich_color('red;position:fixed')===null,'safe color values');
+    $internal='<a href="material.php?id=25">Статья</a>';
+    check(rich_clean($internal)===$internal&&rich_clean(rich_clean($internal))===$internal,'internal link persists');
+    check(!str_contains(rich_clean('<a href="../admin/">Опасный путь</a>'),'href='),'reject arbitrary relative link');
     $colored=rich_clean('<font color="#c12345" onclick="alert(1)">Красный</font><span style="color:rgb(12,34,56);position:fixed">Синий</span>');
     check(str_contains($colored,'<font color="#c12345">Красный</font>')&&str_contains($colored,'<font color="#0c2238">Синий</font>')&&!str_contains($colored,'onclick')&&!str_contains($colored,'style=')&&rich_clean($colored)===$colored,'color persistence and sanitization');
     check(rich_plain('<p>Первый</p><p>Второй</p>')==="Первый\nВторой",'rich plain search text');

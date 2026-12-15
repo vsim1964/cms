@@ -122,6 +122,118 @@ file.addEventListener("change",async()=>{
     tell("Фото вставлено. Для изменения размера и обтекания щёлкните по нему и нажмите «Настроить фото».");
   }catch(e){tell(e.message||"Ошибка загрузки изображения.");}finally{busy=false;}
 });
+
+const linkDialog=box.querySelector("[data-rich-link-dialog]");
+const linkKind=linkDialog.querySelector("[data-link-kind]"),linkLabel=linkDialog.querySelector("[data-link-label]"),linkQuery=linkDialog.querySelector("[data-link-query]"),linkURL=linkDialog.querySelector("[data-link-url]"),linkResults=linkDialog.querySelector("[data-link-results]"),linkChosen=linkDialog.querySelector("[data-link-chosen]"),linkError=linkDialog.querySelector("[data-link-error]");
+let linkTarget=null,linkOriginal=null,linkRange=null,linkInitialLabel="",linkTimer=null,linkAbort=null,linkEpoch=0;
+function internalID(href){return /^material\.php\?id=([1-9]\d*)$/.exec(href||"")?.[1]||null;}
+function linkMessage(message=""){linkError.textContent=message;linkError.hidden=!message;}
+function anchorAt(node){const element=node?.nodeType===1?node:node?.parentElement;const a=element?.closest("a");return a&&inside(a)?a:null;}
+function currentAnchor(r){const a=anchorAt(r.startContainer);return a&&a===anchorAt(r.endContainer)?a:null;}
+function setTarget(item){
+  linkTarget=item;
+  linkChosen.textContent=item?"Выбрано: "+item.title+" (№"+item.id+")":"Материал не выбран.";
+}
+function stopLinkSearch(){clearTimeout(linkTimer);linkAbort?.abort();linkAbort=null;linkEpoch++;}
+async function findLinkTargets(id=null){
+  stopLinkSearch();const epoch=linkEpoch,controller=new AbortController();linkAbort=controller;
+  const address=new URL(linkDialog.dataset.searchUrl,location.origin);
+  if(id)address.searchParams.set("id",id);else address.searchParams.set("q",linkQuery.value.trim());
+  linkResults.textContent="Поиск…";
+  try{
+    const response=await fetch(address,{signal:controller.signal,credentials:"same-origin",cache:"no-store"});
+    const data=await response.json();
+    if(epoch!==linkEpoch||!linkDialog.open)return;
+    if(!response.ok||!Array.isArray(data.items))throw Error(data.error||"Не удалось выполнить поиск.");
+    if(id){
+      if(data.items.length){setTarget(data.items[0]);linkResults.textContent="";}
+      else{linkResults.textContent="Материал не опубликован или удалён. Можно выбрать другой.";}
+      return;
+    }
+    linkResults.replaceChildren();
+    for(const item of data.items){
+      const b=document.createElement("button");b.type="button";b.className="rich-link-result";
+      const title=document.createElement("strong");title.textContent=item.title;
+      const details=document.createElement("small");details.textContent=item.type+" · №"+item.id;
+      b.append(title,details);b.setAttribute("aria-pressed",String(linkTarget?.id===item.id));
+      b.addEventListener("click",()=>{setTarget(item);for(const other of linkResults.querySelectorAll("button"))other.setAttribute("aria-pressed",String(other===b));linkMessage();});
+      linkResults.append(b);
+    }
+    if(!data.items.length)linkResults.textContent="Материалы не найдены.";
+    else if(data.more){const p=document.createElement("small");p.textContent="Показаны первые 30 результатов. Уточните название.";linkResults.append(p);}
+  }catch(e){if(e.name!=="AbortError"&&epoch===linkEpoch)linkResults.textContent=e.message||"Ошибка поиска.";}
+}
+function showLinkKind(){
+  const internal=linkKind.value==="internal";
+  linkDialog.querySelector("[data-link-internal]").hidden=!internal;
+  linkDialog.querySelector("[data-link-external]").hidden=internal;
+  linkMessage();
+  if(internal)findLinkTargets();else stopLinkSearch();
+}
+linkKind.addEventListener("change",showLinkKind);
+linkQuery.addEventListener("input",()=>{stopLinkSearch();linkTimer=setTimeout(()=>findLinkTargets(),200);});
+function openLink(kind){
+  restore();
+  const r=getSelection().getRangeAt(0);
+  const anchor=currentAnchor(r);
+  if(kind==="edit"&&!anchor){tell("Поставьте курсор внутрь ссылки, которую хотите изменить.");return;}
+  linkOriginal=anchor;linkRange=r.cloneRange();
+  const href=anchor?.getAttribute("href")||"",id=internalID(href);
+  linkInitialLabel=anchor?.textContent??r.toString();
+  linkLabel.value=linkInitialLabel;
+  linkKind.value=kind==="edit"?(id?"internal":"external"):kind;
+  linkURL.value=id?"":href;
+  linkQuery.value="";setTarget(null);linkMessage();
+  // Existing targets remain identifiable even when the linked article is no longer published.
+  if(id)setTarget({id,title:"Материал №"+id});
+  linkDialog.showModal();showLinkKind();
+  if(id&&linkKind.value==="internal")findLinkTargets(id);
+  if(linkKind.value==="internal")linkQuery.focus();else linkURL.focus();
+}
+function removeLink(){
+  restore();const r=getSelection().getRangeAt(0),a=currentAnchor(r);
+  if(a){
+    const parent=a.parentNode,children=Array.from(a.childNodes);
+    a.replaceWith(...children);
+    const next=document.createRange();next.selectNodeContents(parent);next.collapse(false);range=next;restore();remember();
+  }else if(!r.collapsed){command("unlink");}
+  else tell("Поставьте курсор внутрь ссылки.");
+}
+function applyLink(){
+  linkMessage();
+  let href;
+  if(linkKind.value==="internal"){
+    if(!linkTarget||!/^[1-9]\d*$/.test(linkTarget.id)){linkMessage("Выберите материал из результатов поиска.");return;}
+    href="material.php?id="+linkTarget.id;
+  }else{
+    const raw=linkURL.value.trim();
+    try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.href.length>2048)throw Error();href=u.href;}catch{linkMessage("Введите корректный адрес HTTP или HTTPS.");return;}
+  }
+  const label=linkLabel.value.trim()||(linkKind.value==="internal"?linkTarget.title:href);
+  if(!label){linkMessage("Введите текст ссылки.");return;}
+  if(linkOriginal&&inside(linkOriginal)){
+    linkOriginal.setAttribute("href",href);
+    if(label!==linkInitialLabel)linkOriginal.textContent=label;
+    const r=document.createRange();r.setStartAfter(linkOriginal);r.collapse(true);range=r;
+  }else{
+    if(!linkRange||!inside(linkRange.commonAncestorContainer)){linkMessage("Выделение утрачено. Закройте окно и выделите текст снова.");return;}
+    const r=linkRange;
+    const block=n=>{const el=n.nodeType===1?n:n.parentElement;return el.closest("p,div,h2,h3,h4,li,td,th,blockquote,pre,figcaption")||surface;};
+    if(!r.collapsed&&(block(r.startContainer)!==block(r.endContainer)||Array.from(surface.querySelectorAll("a,figure,table")).some(n=>r.intersectsNode(n)&&!(n.matches("table,figure")&&n.contains(r.startContainer)&&n.contains(r.endContainer))))){
+      linkMessage("Выделите текст одного абзаца, не захватывая другие ссылки, изображения или таблицы.");return;
+    }
+    const a=document.createElement("a");a.setAttribute("href",href);
+    if(!r.collapsed&&label===linkInitialLabel){a.append(r.extractContents());}else{r.deleteContents();a.textContent=label;}
+    r.insertNode(a);r.setStartAfter(a);r.collapse(true);range=r.cloneRange();
+  }
+  linkDialog.close("ok");restore();remember();tell("Ссылка сохранена в тексте. Сохраните материал.");
+}
+linkDialog.querySelector("[data-link-ok]").addEventListener("click",applyLink);
+linkDialog.querySelector("[data-link-cancel]").addEventListener("click",()=>linkDialog.close("cancel"));
+linkDialog.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();if(e.target===linkQuery)findLinkTargets();else applyLink();}});
+linkDialog.addEventListener("close",()=>{stopLinkSearch();if(linkDialog.returnValue!=="ok"&&linkRange&&inside(linkRange.commonAncestorContainer)){range=linkRange;restore();}linkOriginal=null;linkRange=null;linkDialog.returnValue="";});
+surface.addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault();});
+
 box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.menuToggle){remember();toggleMenu(b);return;}
@@ -131,11 +243,9 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
   if(b.dataset.command){command(b.dataset.command,b.dataset.value||null);return;}
   const a=b.dataset.action;
   if(a==="quote"||a==="epigraph"){quote(a==="epigraph");}
-  else if(a==="link"){
-    restore();const href=prompt("Адрес ссылки (http:// или https://)","https://");if(!href)return;
-    let u;try{u=new URL(href);if(!["http:","https:"].includes(u.protocol))throw Error();}catch{tell("Допустимы только ссылки HTTP и HTTPS.");return;}
-    if(getSelection().isCollapsed){const label=prompt("Текст ссылки",href);if(label!==null)insert('<a href="'+escape(u.href)+'">'+escape(label)+'</a>');}else command("createLink",u.href);
-  }else if(a==="table")dimensions();
+  else if(a==="link-internal"||a==="link-external"||a==="link-edit"){openLink(a.slice(5));}
+  else if(a==="link-remove"){removeLink();}
+  else if(a==="table")dimensions();
   else if(["row-add","col-add","row-del","col-del","table-del"].includes(a))tableAction(a);
   else if(a==="image"){remember();file.click();}
   else if(a==="image-edit"||a==="image-del"){
@@ -146,7 +256,7 @@ box.querySelector(".rich-toolbar").addEventListener("click",async e=>{
 });
 surface.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contains("rich-expanded"))box.querySelector('[data-action="expand"]').click();});
 form.addEventListener("submit",e=>{
-  if(busy||box.querySelector("[data-rich-photo-dialog]").open){e.preventDefault();tell("Сначала завершите настройку фотографии.");return;}
+  if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open){e.preventDefault();tell("Сначала завершите работу с открытым окном редактора.");return;}
   pickFigure(null);const content=surface.innerHTML;
   if(new Blob([content]).size>4*1024*1024){e.preventDefault();tell("Текст с изображениями превышает 4 МБ.");return;}
   html.value=content;plain.value=surface.innerText;mode.value="1";

@@ -75,3 +75,12 @@
 .rich-toolbar .rich-swatch-f4cccc,.rich-toolbar .rich-swatch-f4cccc:hover{background:#f4cccc}
 .rich-toolbar .rich-swatch-d9ead3,.rich-toolbar .rich-swatch-d9ead3:hover{background:#d9ead3}
 .rich-toolbar .rich-swatch-cfe2f3,.rich-toolbar .rich-swatch-cfe2f3:hover{background:#cfe2f3}
+
+.rich-link-dialog{width:min(560px,calc(100% - 32px))}
+.rich-link-results{max-height:235px;overflow:auto;border:1px solid #c4ced8;border-radius:5px;padding:5px;display:flex;flex-direction:column;gap:3px}
+.rich-link-dialog .rich-link-result{display:block;text-align:left;width:100%;padding:8px 10px;background:#fff;color:#182b3e;border:1px solid transparent;border-radius:4px;font-weight:400}
+.rich-link-dialog .rich-link-result strong,.rich-link-dialog .rich-link-result small{display:block}
+.rich-link-dialog .rich-link-result:hover,.rich-link-dialog .rich-link-result[aria-pressed=true]{background:#e5eef9;border-color:#8caac8}
+.rich-link-dialog [data-link-chosen]{overflow-wrap:anywhere;margin:8px 0}
+.rich-link-dialog [data-link-error]{margin-top:12px}
+.rich-surface a{cursor:text}

@@ -26,6 +26,12 @@ function rich_link(string $href): bool
     return filter_var($href,FILTER_VALIDATE_URL)!==false && in_array(strtolower((string)parse_url($href,PHP_URL_SCHEME)),['http','https'],true);
 }
 
+// The stored internal target is deliberately independent of the installation path.
+function rich_material_target(string $href): int
+{
+    return preg_match('/\Amaterial\.php\?id=([1-9][0-9]*)\z/D',$href,$m)?material_id($m[1]):0;
+}
+
 function rich_image(string $src): ?string
 {
     if(strlen($src)>1500000||!preg_match('~\Adata:(image/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})\z~D',$src,$m)){return null;}
@@ -82,7 +88,7 @@ function rich_classes(DOMElement $node,string $tag): array
     return array_values(array_unique($classes));
 }
 
-function rich_node(DOMNode $node,int $depth,int &$count,int &$images): string
+function rich_node(DOMNode $node,int $depth,int &$count,int &$images,bool $public=false): string
 {
     if(++$count>50000||$depth>80){throw new InvalidArgumentException('Слишком сложная структура текста.');}
     if($node instanceof DOMText){return e($node->nodeValue);}
@@ -101,7 +107,10 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images): string
     }
     if($tag==='a'){
         $href=$node->getAttribute('href');
-        if(!rich_link($href)){$tag='span';}
+        $target=rich_material_target($href);
+        if($target){
+            $attrs=' href="'.e($public?url('material.php?id='.$target):'material.php?id='.$target).'"';
+        }elseif(!rich_link($href)){$tag='span';}
         else{$attrs=' href="'.e($href).'" rel="noopener noreferrer"';}
     }
     if(in_array($tag,['td','th'],true)){
@@ -118,16 +127,16 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images): string
     if($classes){$attrs.=' class="'.e(implode(' ',array_unique($classes))).'"';}
     if(in_array($tag,['img','br','hr'],true)){return '<'.$tag.$attrs.'>';}
     $children='';
-    foreach($node->childNodes as $child){$children.=rich_node($child,$depth+1,$count,$images);}
+    foreach($node->childNodes as $child){$children.=rich_node($child,$depth+1,$count,$images,$public);}
     if(!in_array($tag,$allowed,true)){return $children;}
     if($color!==null&&$tag!=='font'){$children='<font color="'.$color.'">'.$children.'</font>';}
     return '<'.$tag.$attrs.'>'.$children.'</'.$tag.'>';
 }
 
-function rich_clean(string $html): string
+function rich_clean(string $html,bool $public=false): string
 {
     $doc=rich_document($html);$body=$doc->getElementsByTagName('body')->item(0);$result='';$count=0;$images=0;
-    if($body){foreach($body->childNodes as $child){$result.=rich_node($child,0,$count,$images);}}
+    if($body){foreach($body->childNodes as $child){$result.=rich_node($child,0,$count,$images,$public);}}
     if(strlen($result)>rich_limit()){throw new InvalidArgumentException('Объём форматированного текста превышает 4 МБ.');}
     return $result;
 }
@@ -175,7 +184,7 @@ function render_article_body(array $row): void
 {
     $html=rich_load((int)$row['id']);
     if($html!==null){
-        try{$clean=rich_clean($html);echo '<div class="article-body rich-content">'.$clean.'</div>';return;}
+        try{$clean=rich_clean($html,true);echo '<div class="article-body rich-content">'.$clean.'</div>';return;}
         catch(Throwable $error){error_log('CMS rich rendering: '.get_class($error));}
     }
     if(trim($row['body'])!==''){echo '<div class="article-body">'.e($row['body']).'</div>';}
