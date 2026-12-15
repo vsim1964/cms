@@ -4,7 +4,7 @@ declare(strict_types=1);
 function render_view_input(array $field,string $name,string $value): void
 {
     $kind=$field['kind'];
-    if(in_array($kind,['select','term','boolean'],true)){
+    if(in_array($kind,['select','term','boolean','entity_reference'],true)){
         $options=$kind==='boolean'?[['value'=>'0','label'=>'Нет'],['value'=>'1','label'=>'Да']]:$field['options'];
         ?><select name="<?= e($name) ?>"><option value="">— Все —</option><?php foreach($options as $option): ?><option value="<?= e($option['value']) ?>" <?= $value===$option['value']?'selected':'' ?>><?= e($option['label']) ?></option><?php endforeach; ?></select><?php
     }else{
@@ -26,6 +26,7 @@ function render_view_cell(string $key,array $field,array $row): void
         foreach($row['terms'][$key]??[] as $term){?><a class="term-chip" href="<?= e(url('term.php?id='.$term['id'])) ?>"><?= e($term['label']) ?></a> <?php }
         return;
     }
+    if($field['kind']==='entity_reference'){render_reference_links($row['references'][$key]??[]);return;}
     $value=$row['values'][$key]??'';
     if($value===''){return;}
     if($field['kind']==='boolean'){echo $value==='1'?'Да':'Нет';}

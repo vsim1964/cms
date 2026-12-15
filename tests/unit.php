@@ -9,6 +9,7 @@ const CMS_ROOT = __DIR__ . '/..';
 require __DIR__ . '/../modules/types/model.php';
 require __DIR__ . '/../modules/taxonomy/model.php';
 require __DIR__ . '/../modules/views/model.php';
+require __DIR__ . '/../modules/references/model.php';
 
 function check(bool $condition, string $name): void
 {
@@ -71,4 +72,13 @@ check($params===[1,'10',7,'x%_'],'view query bound values');
 check(!str_contains($sql,'x%_'),'view query no interpolated user values');
 try{view_normalize_config(array_replace($vc,['columns'=>['private_field']]),$catalog,[['id'=>1]]);check(false,'reject unavailable field');}catch(InvalidArgumentException $e){check(true,'reject unavailable field');}
 try{view_public_filters(array_replace($vc,['filters'=>['v_2']]),$catalog,['filter'=>['v_2'=>'999']]);check(false,'reject unknown term filter');}catch(InvalidArgumentException $e){check(true,'reject unknown term filter');}
+check(reference_ids(['2','3','2'],true,true,1)===[2,3],'reference ids deduplicated');
+check(reference_ids([''],false,false)===[],'empty optional reference');
+foreach([[['1'],true,false,1],[['2','3'],false,false,0],[[],true,true,0],[['abc'],true,false,0]] as $args){
+    try{reference_ids(...$args);check(false,'invalid reference accepted');}catch(InvalidArgumentException $e){check(true,'invalid reference rejected');}
+}
+$refField=['kind'=>'entity_reference','reference'=>4,'options'=>[['value'=>'10','label'=>'Author']]];
+$params=[];$sql=view_condition_sql($refField,'eq','10',$params);
+check(str_contains($sql,'cms_material_references')&&str_contains($sql,"target.status='published'")&&$params===[4,10],'view reference SQL and params');
+check(!view_sortable($refField)&&!view_valid_value($refField,'999'),'reference filter validation');
 echo "All unit checks passed.\n";

@@ -63,7 +63,9 @@ function install_cms(array $db, string $site, string $username, string $password
         if ($fourth === false) { throw new RuntimeException('Не найден файл схемы таксономии.'); }
         $fifth = file_get_contents(CMS_ROOT . '/database/migrations/005_views.sql');
         if ($fifth === false) { throw new RuntimeException('Не найден файл схемы представлений.'); }
-        $sql .= "\n" . $second . "\n" . $third . "\n" . $fourth . "\n" . $fifth;
+        $sixth = file_get_contents(CMS_ROOT . '/database/migrations/006_references.sql');
+        if ($sixth === false) { throw new RuntimeException('Не найден файл схемы связей.'); }
+        $sql .= "\n" . $second . "\n" . $third . "\n" . $fourth . "\n" . $fifth . "\n" . $sixth;
         foreach (explode(';', $sql) as $statement) {
             $statement = trim($statement);
             if ($statement === '') {
@@ -79,7 +81,7 @@ function install_cms(array $db, string $site, string $username, string $password
         $pdo->prepare('INSERT INTO cms_settings (name, value) VALUES (?, ?)')->execute(['site_name', $site]);
         $pdo->prepare('INSERT INTO cms_users (username, password_hash, role) VALUES (?, ?, ?)')->execute([$username, password_hash($password, PASSWORD_DEFAULT), 'administrator']);
         seed_content_types($pdo);
-        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5)');
+        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5), (6)');
         $pdo->commit();
 
         $data = "<?php\ndeclare(strict_types=1);\nreturn " . var_export(['database' => $db], true) . ";\n";

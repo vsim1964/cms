@@ -35,7 +35,7 @@ try {
                 'status'=>post_string('status'),
             ];
             $errors = validate_material($data);
-            [$values,$fieldErrors] = submitted_fields($definitions,$_POST['custom'] ?? []);
+            [$values,$fieldErrors] = submitted_fields($definitions,$_POST['custom'] ?? [],$id);
             $errors = array_merge($errors,$fieldErrors);
             if(post_string('form_complete')!=='1'){
                 $errors[]='Форма передана не полностью. Проверьте лимит max_input_vars в PHP.';
@@ -84,10 +84,10 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <?php if ($oldImage): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id)) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Удалить текущее изображение</label><?php endif; ?>
 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
 <small>JPEG, PNG, WebP, GIF; до 5 МБ, с учётом настроек PHP. Новое изображение заменяет прежнее.</small>
-<?php if($definitions): ?><h2 class="field-heading">Дополнительные поля</h2><?php foreach($definitions as $field){render_custom_field($field,(string)($values[$field['id']]??''));} ?><?php endif; ?>
+<?php if($definitions): ?><h2 class="field-heading">Дополнительные поля</h2><?php foreach($definitions as $field){render_custom_field($field,$values[$field['id']]??'',$id);} ?><?php endif; ?>
 <?php render_taxonomy_fields($groups,$selectedTerms); ?>
 <input type="hidden" name="form_complete" value="1">
 <div class="form-actions"><button>Сохранить</button><a href="<?= e(url('admin/materials.php')) ?>">Отмена</a></div>
 </form>
 </section>
-<?php page_end(); ?>
+<script src="<?= e(url('assets/js/references.js')) ?>" defer></script><?php page_end(); ?>

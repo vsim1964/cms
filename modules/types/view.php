@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 
-function render_custom_field(array $field, string $value): void
+function render_custom_field(array $field, mixed $value,int $sourceId=0): void
 {
+    if($field['field_type']==='entity_reference'){render_reference_field($field,is_array($value)?$value:[],$sourceId);return;}
+    $value=is_string($value)?$value:'';
     $id=(int)$field['id'];
     $name='custom['.$id.']';
     $required=(bool)$field['required_flag'];
@@ -31,7 +33,8 @@ function render_public_fields(array $fields): void
     if (!$fields) { return; }
     ?><dl class="custom-values"><?php foreach($fields as $field): ?>
     <dt><?= e($field['label']) ?></dt><dd class="article-body">
-    <?php if ($field['field_type']==='url' && valid_field_value(['field_type'=>'url','required_flag'=>0],$field['field_value'])): ?>
+    <?php if ($field['field_type']==='entity_reference'): ?><?php render_reference_links($field['links']); ?>
+    <?php elseif ($field['field_type']==='url' && valid_field_value(['field_type'=>'url','required_flag'=>0],$field['field_value'])): ?>
     <a href="<?= e($field['field_value']) ?>" rel="nofollow noreferrer"><?= e($field['field_value']) ?></a>
     <?php elseif($field['field_type']==='boolean'): ?><?= $field['field_value']==='1'?'Да':'Нет' ?>
     <?php else: ?><?= e($field['field_value']) ?><?php endif; ?></dd>

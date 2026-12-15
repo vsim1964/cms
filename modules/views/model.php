@@ -34,6 +34,12 @@ function view_catalog(): array
     $rows=database()->query('SELECT f.*,t.label AS type_label FROM cms_content_fields f JOIN cms_content_types t ON t.id=f.type_id WHERE f.public_flag=1 ORDER BY t.label,f.weight,f.id')->fetchAll();
     foreach($rows as $f){
         $id=(int)$f['id'];
+        if($f['field_type']==='entity_reference'){
+            $settings=reference_settings($id);if(!$settings){continue;}
+            $options=array_map(fn($r)=>['value'=>(string)$r['id'],'label'=>$r['title'].' (№'.$r['id'].')'],reference_candidates((int)$settings['target_type_id'],true));
+            $fields['f_'.$id]=['label'=>$f['type_label'].' — '.$f['label'],'kind'=>'entity_reference','reference'=>$id,'options'=>$options];
+            continue;
+        }
         $expr='(SELECT fv.field_value FROM cms_field_values fv WHERE fv.material_id=m.id AND fv.field_id='.$id.')';
         $entry=['label'=>$f['type_label'].' — '.$f['label'],'kind'=>$f['field_type'],'expr'=>$expr,'custom'=>true];
         if($f['field_type']==='select'){$entry['options']=array_map(fn($v)=>['value'=>(string)$v,'label'=>(string)$v],field_options($f));}
@@ -52,6 +58,7 @@ function view_operators(string $kind): array
     return match($kind){
         'text','textarea','url'=>['contains'=>'Содержит','eq'=>'Равно','neq'=>'Не равно'],
         'integer','decimal','date'=>['eq'=>'Равно','neq'=>'Не равно','gte'=>'Не меньше','lte'=>'Не больше','gt'=>'Больше','lt'=>'Меньше'],
+        'entity_reference'=>['eq'=>'Ссылается на','neq'=>'Не ссылается на'],
         'select','boolean','term'=>['eq'=>'Равно / содержит термин','neq'=>'Не равно / не содержит термин'],
         default=>[]
     };
@@ -65,7 +72,7 @@ function view_sortable(array $field): bool
 function view_valid_value(array $field,string $value): bool
 {
     if($value===''||strlen($value)>2048||preg_match('//u',$value)!==1){return false;}
-    if(in_array($field['kind'],['term','select'],true)){
+    if(in_array($field['kind'],['term','select','entity_reference'],true)){
         return in_array($value,array_column($field['options']??[],'value'),true);
     }
     if($field['kind']==='boolean'){return in_array($value,['0','1'],true);}
@@ -153,6 +160,10 @@ function view_condition_sql(array $field,string $op,string $value,array &$params
         $params[]=(int)$value;
         return ($op==='neq'?'NOT ':'').'EXISTS (SELECT 1 FROM cms_material_terms x WHERE x.material_id=m.id AND x.term_id=?)';
     }
+    if($field['kind']==='entity_reference'){
+        $params[]=(int)$field['reference'];$params[]=(int)$value;
+        return ($op==='neq'?'NOT ':'')."EXISTS (SELECT 1 FROM cms_material_references x JOIN cms_materials target ON target.id=x.target_id AND target.status='published' WHERE x.source_id=m.id AND x.field_id=? AND x.target_id=?)";
+    }
     $expr=view_value_expr($field);
     if($op==='contains'){$params[]=$value;return 'LOCATE(?, '.$expr.') > 0';}
     $operator=['eq'=>'=','neq'=>'<>','gte'=>'>=','lte'=>'<=','gt'=>'>','lt'=>'<'][$op];
@@ -206,9 +217,10 @@ function view_results(array $config,array $catalog,array $active,int $page): arr
     // Batch-load only selected public values; taxonomy links are also fetched in one query.
     $ids=array_map('intval',array_column($rows,'id'));
     $marks=implode(',',array_fill(0,count($ids),'?'));
-    $custom=[];$vocabs=[];
+    $custom=[];$vocabs=[];$referenceFields=[];
     foreach($config['columns'] as $key){
         if(isset($catalog[$key]['custom'])){$custom[]=(int)substr($key,2);}
+        if(isset($catalog[$key]['reference'])){$referenceFields[]=$catalog[$key]['reference'];}
         if(isset($catalog[$key]['vocab'])){$vocabs[]=$catalog[$key]['vocab'];}
     }
     $values=[];$terms=[];
@@ -222,7 +234,9 @@ function view_results(array $config,array $catalog,array $active,int $page): arr
         $stmt->execute(array_merge($ids,$vocabs));
         foreach($stmt->fetchAll() as $t){$terms[$t['material_id']]['v_'.$t['vocabulary_id']][]=$t;}
     }
-    foreach($rows as &$row){$row['values']=$values[$row['id']]??[];$row['terms']=$terms[$row['id']]??[];}
+    $references=[];
+    if($referenceFields){foreach(public_reference_rows($ids,$referenceFields) as $ref){$references[$ref['source_id']]['f_'.$ref['field_id']][]=$ref;}}
+    foreach($rows as &$row){$row['values']=$values[$row['id']]??[];$row['terms']=$terms[$row['id']]??[];$row['references']=$references[$row['id']]??[];}
     unset($row);
     return [$rows,$more];
 }

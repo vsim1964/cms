@@ -24,7 +24,7 @@
         operator.add(new Option(label,value,false,value===priorOp));
       }
       let input;
-      if (["select","term","boolean"].includes(meta.kind)) {
+      if (["select","term","boolean","entity_reference"].includes(meta.kind)) {
         input = document.createElement("select");
         input.add(new Option("— Выберите —",""));
         for (const option of meta.options) input.add(new Option(option.label,option.value));

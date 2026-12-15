@@ -43,12 +43,12 @@ function field_values(int $materialId): array
 {
     $stmt = database()->prepare('SELECT field_id,field_value FROM cms_field_values WHERE material_id=?');
     $stmt->execute([$materialId]);
-    return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    return $stmt->fetchAll(PDO::FETCH_KEY_PAIR)+material_reference_values($materialId);
 }
 
 function field_types(): array
 {
-    return ['text'=>'Короткий текст','textarea'=>'Длинный текст','integer'=>'Целое число','decimal'=>'Десятичное число','date'=>'Дата','url'=>'Ссылка','select'=>'Список значений','boolean'=>'Да / нет'];
+    return ['text'=>'Короткий текст','textarea'=>'Длинный текст','integer'=>'Целое число','decimal'=>'Десятичное число','date'=>'Дата','url'=>'Ссылка','select'=>'Список значений','boolean'=>'Да / нет','entity_reference'=>'Ссылка на материал'];
 }
 
 function valid_machine_name(string $value): bool
@@ -97,13 +97,19 @@ function valid_field_value(array $field, string $value): bool
     };
 }
 
-function submitted_fields(array $fields, mixed $raw): array
+function submitted_fields(array $fields, mixed $raw, int $sourceId=0): array
 {
     $raw = is_array($raw) ? $raw : [];
     $values = [];
     $errors = [];
     foreach ($fields as $field) {
         $id = (int) $field['id'];
+        if($field['field_type']==='entity_reference'){
+            $values[$id]=[];
+            try{$values[$id]=validate_reference_field($field,$raw[$id]??[],$sourceId);}
+            catch(InvalidArgumentException $error){$errors[]=$field['label'].': '.$error->getMessage();}
+            continue;
+        }
         $value = $raw[$id] ?? '';
         if (!is_string($value)) {
             $errors[] = 'Некорректное поле: ' . $field['label'];
@@ -127,7 +133,7 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
         $typeLock->execute([$typeId]);
         if (!$typeLock->fetchColumn()) { throw new InvalidArgumentException('Тип материала удалён.'); }
         $definitions=content_fields($typeId);
-        [$checked,$errors]=submitted_fields($definitions,$values);
+        [$checked,$errors]=submitted_fields($definitions,$values,$id);
         if ($errors) { throw new InvalidArgumentException(implode(' ',$errors)); }
         if ($id) {
             $stmt=$pdo->prepare('SELECT type_id FROM cms_material_type_map WHERE material_id=? FOR UPDATE');
@@ -141,8 +147,9 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
         $pdo->prepare('DELETE FROM cms_field_values WHERE material_id=?')->execute([$saved]);
         $insert=$pdo->prepare('INSERT INTO cms_field_values (material_id,field_id,field_value) VALUES (?,?,?)');
         foreach ($checked as $fieldId=>$value) {
-            if ($value!=='') { $insert->execute([$saved,$fieldId,$value]); }
+            if (is_string($value) && $value!=='') { $insert->execute([$saved,$fieldId,$value]); }
         }
+        save_material_references($pdo,$saved,$definitions,$checked);
         save_material_terms($pdo,$saved,$typeId,$termIds);
         $pdo->commit();
         return $saved;
@@ -154,7 +161,15 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
 
 function public_field_values(int $materialId): array
 {
-    $stmt=database()->prepare('SELECT f.label,f.field_type,v.field_value FROM cms_field_values v JOIN cms_content_fields f ON f.id=v.field_id JOIN cms_material_type_map m ON m.material_id=v.material_id AND m.type_id=f.type_id WHERE v.material_id=? AND f.public_flag=1 ORDER BY f.weight,f.id');
+    $stmt=database()->prepare('SELECT f.id,f.weight,f.label,f.field_type,v.field_value FROM cms_field_values v JOIN cms_content_fields f ON f.id=v.field_id JOIN cms_material_type_map m ON m.material_id=v.material_id AND m.type_id=f.type_id WHERE v.material_id=? AND f.public_flag=1 ORDER BY f.weight,f.id');
     $stmt->execute([$materialId]);
-    return $stmt->fetchAll();
+    $fields=$stmt->fetchAll();$groups=[];
+    foreach(public_reference_rows([$materialId]) as $ref){
+        $key=(int)$ref['field_id'];
+        if(!isset($groups[$key])){$groups[$key]=['id'=>$key,'weight'=>$ref['weight'],'label'=>$ref['label'],'field_type'=>'entity_reference','links'=>[]];}
+        $groups[$key]['links'][]=$ref;
+    }
+    $fields=array_merge($fields,array_values($groups));
+    usort($fields,fn($a,$b)=>[(int)$a['weight'],(int)$a['id']]<=>[(int)$b['weight'],(int)$b['id']]);
+    return $fields;
 }
