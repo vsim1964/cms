@@ -36,8 +36,9 @@ function prepare_public_regions(array $context): array
             }else{ob_end_clean();continue;}
             $html=ob_get_clean();
             if($html===false||trim($html)===''){continue;}
-            $title=$block['show_title']?'<h2 class="block-title">'.e($block['label']).'</h2>':'';
-            $regions[$block['region']].='<section class="site-block" data-block-id="'.(int)$block['id'].'">'.$title.$html.'</section>';
+            ob_start();
+            require theme_template('block');
+            $regions[$block['region']].=(string)ob_get_clean();
         }catch(Throwable $error){
             while(ob_get_level()>$level){ob_end_clean();}
             error_log('CMS block '.(int)$block['id'].': '.get_class($error));

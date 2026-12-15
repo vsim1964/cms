@@ -11,6 +11,7 @@ require __DIR__ . '/../modules/taxonomy/model.php';
 require __DIR__ . '/../modules/views/model.php';
 require __DIR__ . '/../modules/references/model.php';
 require __DIR__ . '/../modules/blocks/model.php';
+require __DIR__ . '/../modules/themes/model.php';
 
 function check(bool $condition, string $name): void
 {
@@ -96,4 +97,15 @@ check($v['view_id']===3&&$v['body']===''&&block_matches($v,['scope'=>'view','key
 foreach([['region'=>'bad'],['kind'=>'view','view_id'=>999],['page_scope'=>'home','material_type_id'=>2],['page_scope'=>'all','page_key'=>'7'],['item_limit'=>21]] as $invalid){
     try{block_normalize(array_replace($block,$invalid),[],[],[['id'=>2]]);check(false,'invalid block accepted');}catch(InvalidArgumentException $e){check(true,'invalid block rejected');}
 }
+$theme=theme_normalize(theme_defaults());
+check($theme['site_width']===1080&&$theme['font_size']===16,'theme defaults');
+$css=theme_css(array_replace($theme,['accent'=>'#ABCDEF','font'=>'serif','custom_css'=>'.public-theme h1 { color: red; }']));
+check(str_contains($css,'--cms-accent: #abcdef;')&&str_contains($css,'--cms-font: Georgia')&&str_contains($css,'.public-theme h1 { color: red; }'),'theme css');
+foreach([['background'=>'red;display:none'],['font'=>'bad'],['site_width'=>9000],['sidebar_width'=>0],['font_size'=>1]] as $invalid){
+    try{theme_normalize(array_replace($theme,$invalid));check(false,'invalid theme accepted');}catch(InvalidArgumentException $e){check(true,'invalid theme rejected');}
+}
+check(isset(theme_registry()['modern'],theme_registry()['classic'],theme_registry()['dark']),'built-in themes');
+$GLOBALS['cms_render_theme']='modern';
+check(is_file(theme_template('material'))&&is_file(theme_template('view-results')),'template fallback');
+try{theme_template('../config/local');check(false,'invalid slot accepted');}catch(InvalidArgumentException $e){check(true,'invalid template slot rejected');}
 echo "All unit checks passed.\n";

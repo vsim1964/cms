@@ -67,7 +67,9 @@ function install_cms(array $db, string $site, string $username, string $password
         if ($sixth === false) { throw new RuntimeException('Не найден файл схемы связей.'); }
         $seventh = file_get_contents(CMS_ROOT . '/database/migrations/007_blocks.sql');
         if ($seventh === false) { throw new RuntimeException('Не найден файл схемы блоков.'); }
-        $sql .= "\n" . $second . "\n" . $third . "\n" . $fourth . "\n" . $fifth . "\n" . $sixth . "\n" . $seventh;
+        $eighth = file_get_contents(CMS_ROOT . '/database/migrations/008_themes.sql');
+        if ($eighth === false) { throw new RuntimeException('Не найден файл схемы тем.'); }
+        $sql .= "\n" . $second . "\n" . $third . "\n" . $fourth . "\n" . $fifth . "\n" . $sixth . "\n" . $seventh . "\n" . $eighth;
         foreach (explode(';', $sql) as $statement) {
             $statement = trim($statement);
             if ($statement === '') {
@@ -83,7 +85,7 @@ function install_cms(array $db, string $site, string $username, string $password
         $pdo->prepare('INSERT INTO cms_settings (name, value) VALUES (?, ?)')->execute(['site_name', $site]);
         $pdo->prepare('INSERT INTO cms_users (username, password_hash, role) VALUES (?, ?, ?)')->execute([$username, password_hash($password, PASSWORD_DEFAULT), 'administrator']);
         seed_content_types($pdo);
-        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5), (6), (7)');
+        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5), (6), (7), (8)');
         $pdo->commit();
 
         $data = "<?php\ndeclare(strict_types=1);\nreturn " . var_export(['database' => $db], true) . ";\n";

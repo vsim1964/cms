@@ -27,6 +27,7 @@ page_start('Административная панель', true);
 <section class="panel"><h2>Таксономия</h2><p>Словари, термины и рубрики сайта.</p><a class="button" href="<?= e(url('admin/taxonomy.php')) ?>">Словари</a></section>
 <section class="panel"><h2>Представления</h2><p>Конструктор списков, таблиц и каталогов материалов.</p><a class="button" href="<?= e(url('admin/views.php')) ?>">Настроить представления</a></section>
 <section class="panel"><h2>Блоки и регионы</h2><p>Размещение содержимого и настройка видимости блоков на сайте.</p><a class="button" href="<?= e(url('admin/blocks.php')) ?>">Управление блоками</a></section>
+<section class="panel"><h2>Оформление</h2><p>Темы, цвета, шрифты, макет и логотип сайта.</p><a class="button" href="<?= e(url('admin/themes.php')) ?>">Настроить оформление</a></section>
 <?php endif; ?>
 <section class="panel"><h2>Состояние системы</h2><dl><dt>CMS</dt><dd><?= e(CMS_VERSION) ?></dd><dt>PHP</dt><dd><?= e(PHP_VERSION) ?></dd><dt>База данных</dt><dd><?= e($serverVersion) ?></dd><dt>Схема БД</dt><dd><?= e($schema) ?></dd><dt>Подключение</dt><dd>Работает</dd></dl></section>
 <section class="panel"><h2>Учётная запись</h2><dl><dt>Имя</dt><dd><?= e($user['username']) ?></dd><dt>Роль</dt><dd>Администратор</dd></dl><p><a href="<?= e(url()) ?>">Открыть сайт</a></p></section>
