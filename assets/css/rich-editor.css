@@ -96,3 +96,33 @@
 .rich-toolbar .rich-tool[data-action=source][aria-pressed=true]{background:#d9e8f9;border-color:#8ba8c6}
 .rich-editor.rich-expanded .rich-source-panel{flex:1;min-height:0}
 .rich-editor.rich-expanded .rich-source-text{flex:1;min-height:150px;resize:none}
+
+
+/* Floated illustrations: a single light panel for the image and its caption.
+   Keep the chosen width inclusive of padding and border, even on mobile. */
+.rich-content figure.rich-img-left,
+.rich-content figure.rich-img-right {
+    box-sizing: border-box;
+    padding: 10px;
+    background: #f6f6f4;
+    color: #444;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+}
+.rich-content figure.rich-img-left img,
+.rich-content figure.rich-img-right img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+}
+.rich-content figure.rich-img-left figcaption,
+.rich-content figure.rich-img-right figcaption {
+    margin: 8px 0 0;
+    padding: 0;
+    color: #444;
+    text-align: left;
+    font-size: .85em;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
