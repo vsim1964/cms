@@ -203,4 +203,12 @@ check(!material_can_change_status(null,$statusPublished,1)&&!material_can_change
 check(material_can_change_status($statusEditor,$statusDraft,1)&&material_can_change_status($statusEditor,$statusPublished,1),'editor own status');
 check(!material_can_change_status($statusEditor,['author_id'=>3,'status'=>'draft'],1),'cannot publish another author without edit permission');
 check(material_display_path(7,'draft')==='admin/material-preview.php?id=7'&&material_display_path(7,'published')==='material.php?id=7','status destination');
+if(class_exists('DOMDocument')){
+    $testImage='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
+    $map=rich_source_images(json_encode(['cms-image:1'=>$testImage],JSON_THROW_ON_ERROR));
+    $short='<p><img src="cms-image:1" alt="Фото"></p>';
+    check(rich_clean($short,false,$map)===rich_clean('<p><img src="'.$testImage.'" alt="Фото"></p>'),'short image reference resolution');
+    try{rich_clean($short);check(false,'missing image reference rejected');}catch(InvalidArgumentException $e){check(true,'missing image reference rejected');}
+    try{rich_source_images('{"cms-image:1":"https://example.org/image.png"}');check(false,'remote dictionary URL rejected');}catch(InvalidArgumentException $e){check(true,'remote dictionary URL rejected');}
+}
 echo "All unit checks passed.\n";

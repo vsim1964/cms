@@ -43,7 +43,7 @@ function render_rich_editor(string $body,?string $html): void
       <div class="rich-source-panel" data-rich-source-panel hidden>
         <label for="rich-source">HTML-код материала</label>
         <textarea id="rich-source" class="rich-source-text" data-rich-source rows="20" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-        <p class="muted rich-source-hint">Редактируйте разметку статьи. Нажмите «&lt;/&gt;», чтобы вернуться к визуальному виду, или сохраните материал. Разметка проверяется сервером. Встроенные изображения представлены длинными строками data URI.</p>
+        <p class="muted rich-source-hint">Редактируйте разметку статьи. Нажмите «&lt;/&gt;», чтобы вернуться к визуальному виду, или сохраните материал. Разметка проверяется сервером. Встроенные изображения обозначены короткими ссылками cms-image:1, cms-image:2 и т. д. Их можно перемещать вместе с тегом img или удалять. Эти ссылки действуют только в текущем HTML-редакторе.</p>
       </div>
       <p class="rich-status muted" role="status" data-rich-status>Вставка из буфера — обычный текст. Растровые изображения и SVG вставляются через меню «Изображения».</p>
       <input type="file" data-rich-file hidden accept="image/jpeg,image/png,image/webp,image/gif">

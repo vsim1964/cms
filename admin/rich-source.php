@@ -17,7 +17,8 @@ try{
     if(!materials_ready()){rich_source_reply(['error'=>'Обновите базу данных.'],503);}
     verify_csrf();
     if(!is_string($_POST['source']??null)){rich_source_reply(['error'=>'HTML не передан. Проверьте размер запроса и post_max_size.'],400);}
-    $clean=rich_clean($_POST['source']);
+    $images=rich_source_images(post_string('source_images','{}'));
+    $clean=rich_clean($_POST['source'],false,$images);
     rich_source_reply(['html'=>$clean,'text'=>rich_plain($clean)]);
 }catch(InvalidArgumentException $error){
     rich_source_reply(['error'=>$error->getMessage()],422);

@@ -94,7 +94,7 @@ function rich_classes(DOMElement $node,string $tag): array
     return array_values(array_unique($classes));
 }
 
-function rich_node(DOMNode $node,int $depth,int &$count,int &$images,bool $public=false): string
+function rich_node(DOMNode $node,int $depth,int &$count,int &$images,bool $public=false,array $sourceImages=[]): string
 {
     if(++$count>50000||$depth>80){throw new InvalidArgumentException('Слишком сложная структура текста.');}
     if($node instanceof DOMText){return e($node->nodeValue);}
@@ -106,7 +106,12 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images,bool $publi
     $allowed=['p','div','br','h2','h3','h4','strong','em','u','s','sub','sup','span','blockquote','pre','code','ul','ol','li','hr','a','table','thead','tbody','tfoot','tr','td','th','caption','figure','figcaption','img','font'];
     $attrs='';
     if($tag==='img'){
-        $src=rich_image($node->getAttribute('src'));
+        $srcValue=$node->getAttribute('src');
+        if(str_starts_with($srcValue,'cms-image:')){
+            if(!isset($sourceImages[$srcValue])){throw new InvalidArgumentException('Не найдена встроенная картинка '.$srcValue.'. Верните её исходную ссылку или вставьте изображение через визуальный редактор.');}
+            $srcValue=$sourceImages[$srcValue];
+        }
+        $src=rich_image($srcValue);
         if($src===null){throw new InvalidArgumentException('Недопустимое изображение внутри текста. Используйте меню «Изображения» (растровые до 1 МБ, безопасные SVG до 512 КБ).');}
         if(++$images>12){throw new InvalidArgumentException('В одном материале допускается до 12 встроенных изображений.');}
         $attrs=' src="'.e($src).'" alt="'.e($node->getAttribute('alt')).'"';
@@ -133,16 +138,32 @@ function rich_node(DOMNode $node,int $depth,int &$count,int &$images,bool $publi
     if($classes){$attrs.=' class="'.e(implode(' ',array_unique($classes))).'"';}
     if(in_array($tag,['img','br','hr'],true)){return '<'.$tag.$attrs.'>';}
     $children='';
-    foreach($node->childNodes as $child){$children.=rich_node($child,$depth+1,$count,$images,$public);}
+    foreach($node->childNodes as $child){$children.=rich_node($child,$depth+1,$count,$images,$public,$sourceImages);}
     if(!in_array($tag,$allowed,true)){return $children;}
     if($color!==null&&$tag!=='font'){$children='<font color="'.$color.'">'.$children.'</font>';}
     return '<'.$tag.$attrs.'>'.$children.'</'.$tag.'>';
 }
 
-function rich_clean(string $html,bool $public=false): string
+// Temporary image dictionary. No file paths or remote URLs.
+function rich_source_images(string $json): array
+{
+    if(strlen($json)>rich_limit()+4096){throw new InvalidArgumentException('Слишком большой объём встроенных изображений.');}
+    try{$map=json_decode($json,true,8,JSON_THROW_ON_ERROR);}
+    catch(JsonException $error){throw new InvalidArgumentException('Некорректный список встроенных изображений.');}
+    if(!is_array($map)||count($map)>12){throw new InvalidArgumentException('Некорректный список встроенных изображений.');}
+    $bytes=0;
+    foreach($map as $key=>$value){
+        if(!is_string($key)||!preg_match('/\Acms-image:(?:[1-9]|1[0-2])\z/D',$key)||!is_string($value)||!str_starts_with($value,'data:image/')||strlen($value)>1500000){throw new InvalidArgumentException('Недопустимая ссылка на встроенное изображение.');}
+        $bytes+=strlen($value);
+        if($bytes>rich_limit()){throw new InvalidArgumentException('Слишком большой объём встроенных изображений.');}
+    }
+    return $map;
+}
+
+function rich_clean(string $html,bool $public=false,array $sourceImages=[]): string
 {
     $doc=rich_document($html);$body=$doc->getElementsByTagName('body')->item(0);$result='';$count=0;$images=0;
-    if($body){foreach($body->childNodes as $child){$result.=rich_node($child,0,$count,$images,$public);}}
+    if($body){foreach($body->childNodes as $child){$result.=rich_node($child,0,$count,$images,$public,$sourceImages);}}
     if(strlen($result)>rich_limit()){throw new InvalidArgumentException('Объём форматированного текста превышает 4 МБ.');}
     return $result;
 }

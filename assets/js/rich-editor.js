@@ -91,7 +91,21 @@ surface.addEventListener("drop",e=>e.preventDefault());
 surface.addEventListener("beforeinput",e=>{if(busy)e.preventDefault();});
 const toolbar=box.querySelector(".rich-toolbar");
 const sourcePanel=box.querySelector("[data-rich-source-panel]"),sourceText=box.querySelector("[data-rich-source]"),sourceButton=toolbar.querySelector('[data-action="source"]');
-let sourceOriginal="",sourceApproved=null,sourcePlain="";
+let sourceOriginal="",sourceApproved=null,sourceImages={};
+// Short image references exist only in this HTML editing session.
+function compactSource(){
+  const copy=surface.cloneNode(true);
+  sourceImages={};
+  const seen=new Map();
+  for(const image of copy.querySelectorAll("img[src]")){
+    const src=image.getAttribute("src");
+    if(!src.startsWith("data:image/"))continue;
+    let key=seen.get(src);
+    if(!key){key="cms-image:"+(seen.size+1);seen.set(src,key);sourceImages[key]=src;}
+    image.setAttribute("src",key);
+  }
+  return copy.innerHTML;
+}
 const sourceActive=()=>!sourcePanel.hidden;
 const visualHint=status.textContent;
 function showSourceMode(active){
@@ -108,6 +122,7 @@ async function checkSource(code){
   const payload=new FormData();
   payload.append("csrf",form.querySelector('input[name="csrf"]').value);
   payload.append("source",code);
+  payload.append("source_images",JSON.stringify(sourceImages));
   const response=await fetch(box.dataset.sourceUrl,{method:"POST",credentials:"same-origin",cache:"no-store",body:payload});
   let data;try{data=await response.json();}catch{throw Error("Сервер не принял HTML. Проверьте размер запроса и сеанс входа.");}
   if(!response.ok||typeof data.html!=="string"||typeof data.text!=="string")throw Error(data.error||"Не удалось проверить HTML.");
@@ -121,13 +136,13 @@ async function toggleSource(){
   closeMenu();
   if(!sourceActive()){
     pickFigure(null);imagePosition=null;
-    sourceText.value=surface.innerHTML;sourceOriginal=sourceText.value;sourceApproved=null;
+    sourceText.value=compactSource();sourceOriginal=sourceText.value;sourceApproved=null;
     showSourceMode(true);sourceText.focus();sourceText.setSelectionRange(0,0);
     tell("Режим HTML. Повторное нажатие на кнопку возвращает к визуальному редактору.");
     return;
   }
   if(sourceText.value===sourceOriginal){
-    showSourceMode(false);sourceApproved=null;restore();tell(visualHint);return;
+    showSourceMode(false);sourceApproved=null;sourceImages={};restore();tell(visualHint);return;
   }
   const raw=sourceText.value;sourceChecking(true);
   tell("Проверка HTML на сервере…");
@@ -135,9 +150,9 @@ async function toggleSource(){
     const checked=await checkSource(raw);
     // Never place unsanitized user source in the live editor DOM.
     surface.innerHTML=checked.html;
-    sourceApproved=null;range=null;imagePosition=null;
+    sourceApproved=null;sourceImages={};range=null;imagePosition=null;
     showSourceMode(false);restore();
-    tell(checked.html===raw?"HTML применён. Сохраните материал.":"HTML проверен и приведён к допустимой разметке. Сохраните материал.");
+    tell("HTML проверен и применён. Сохраните материал.");
   }catch(e){
     tell(e.message||"Ошибка проверки HTML. Код сохранён в поле редактора.");
   }finally{
@@ -153,7 +168,7 @@ async function prepareSourceSubmit(submitter){
   const raw=sourceText.value;sourceChecking(true);tell("Проверка HTML перед сохранением…");
   try{
     const checked=await checkSource(raw);
-    sourceText.value=checked.html;sourceApproved=sourceText.value;sourcePlain=checked.text;
+    sourceApproved={source:raw,html:checked.html,text:checked.text};
   }catch(e){tell(e.message||"Не удалось проверить HTML. Код сохранён в поле редактора.");return;}
   finally{sourceChecking(false);}
   if(submitter)form.requestSubmit(submitter);else form.requestSubmit();
@@ -432,10 +447,10 @@ surface.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.classList.contai
 form.addEventListener("submit",e=>{
   if(busy||box.querySelector("[data-rich-photo-dialog]").open||linkDialog.open||svgDialog.open){e.preventDefault();tell("Сначала завершите текущую операцию редактора.");return;}
   if(sourceActive()){
-    if(sourceApproved===null||sourceApproved!==sourceText.value){
+    if(sourceApproved===null||sourceApproved.source!==sourceText.value){
       e.preventDefault();void prepareSourceSubmit(e.submitter);return;
     }
-    html.value=sourceApproved;plain.value=sourcePlain;mode.value="1";return;
+    html.value=sourceApproved.html;plain.value=sourceApproved.text;mode.value="1";return;
   }
   pickFigure(null);const content=surface.innerHTML;
   if(new Blob([content]).size>4*1024*1024){e.preventDefault();tell("Текст с изображениями превышает 4 МБ.");return;}
