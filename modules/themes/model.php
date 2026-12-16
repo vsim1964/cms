@@ -64,6 +64,16 @@ function theme_postmo_refresh_defaults(array $saved,array $defaults): array
     return $saved;
 }
 
+// Upgrade the 3.0.2 typography without touching custom colours or other settings.
+function theme_postmo_refresh_typography(array $saved,array $defaults): array
+{
+    $previous=['font'=>'system','heading_font'=>'serif'];
+    foreach($previous as $key=>$value){
+        if(($saved[$key]??null)===$value&&isset($defaults[$key])){$saved[$key]=$defaults[$key];}
+    }
+    return $saved;
+}
+
 function theme_config(string $key): array
 {
     $registry=theme_registry();
@@ -75,7 +85,11 @@ function theme_config(string $key): array
     try{
         $data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
         $data=is_array($data)?$data:[];
-        if($key==='postmo'&&($data['_postmo_design']??null)!==2){$data=theme_postmo_refresh_defaults($data,$defaults);}
+        if($key==='postmo'){
+            $design=$data['_postmo_design']??null;
+            if($design!==2&&$design!==3){$data=theme_postmo_refresh_defaults($data,$defaults);}
+            if($design===2){$data=theme_postmo_refresh_typography($data,$defaults);}
+        }
         return theme_normalize(array_replace($defaults,$data));
     }
     catch(Throwable $error){error_log('CMS theme settings: '.$key);return $defaults;}
@@ -109,7 +123,7 @@ function theme_save(string $key,array $data,string $siteName,string $logo,bool $
 {
     if(!isset(theme_registry()[$key])||!valid_label($siteName)){throw new InvalidArgumentException('Проверьте тему и название сайта (до 160 символов).');}
     $data=theme_normalize($data);
-    if($key==='postmo'){$data['_postmo_design']=2;}
+    if($key==='postmo'){$data['_postmo_design']=3;}
     $pdo=database();$pdo->beginTransaction();
     try{
         $pdo->prepare('INSERT INTO cms_theme_settings(theme_key,config_json) VALUES(?,?) ON DUPLICATE KEY UPDATE config_json=VALUES(config_json)')->execute([$key,json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);

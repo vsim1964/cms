@@ -19,7 +19,7 @@
 .theme-postmo .postmo-intro{background:var(--cms-background);padding:24px 28px;margin:0 0 38px;line-height:1.6;color:var(--cms-text)}
 .theme-postmo .postmo-intro p{margin:0 0 20px}
 .theme-postmo .postmo-intro p:last-child{margin-bottom:0}
-.theme-postmo .postmo-motto{text-align:center;font-weight:700}
+ .theme-postmo .postmo-motto{text-align:center;font-weight:700}
 .theme-postmo .postmo-catalog ul{list-style:none;padding:0;margin:0}
 .theme-postmo .postmo-catalog li{margin:0;line-height:1.5;font-size:16px;font-weight:700;overflow-wrap:anywhere}
 .theme-postmo .postmo-catalog a{display:block;border-radius:3px;text-decoration:none}
@@ -158,7 +158,7 @@ html.postmo-map-open{overflow:hidden}
 .theme-postmo .postmo-intro{position:relative;overflow:hidden;background:var(--cms-surface);padding:clamp(23px,4vw,42px);margin-bottom:26px}
 .theme-postmo .postmo-intro h1{font-size:clamp(2rem,4vw,3rem);line-height:1.13;margin:0 0 22px;max-width:22ch}
 .theme-postmo .postmo-intro p:not(.postmo-kicker){line-height:1.75;margin:0 0 16px;max-width:76ch}
-.theme-postmo .postmo-intro p.postmo-motto{font-family:var(--cms-heading-font);font-size:clamp(1.15rem,2.6vw,1.5rem);font-weight:500;text-align:left;color:var(--cms-link-color);background:var(--postmo-tint);border-left:3px solid var(--cms-link-color);padding:15px 19px;border-radius:0 9px 9px 0;margin:23px 0 0}
+.theme-postmo .postmo-intro p.postmo-motto{font-family:var(--cms-font);font-size:clamp(1.15rem,2.6vw,1.5rem);font-weight:500;text-align:left;color:var(--cms-link-color);background:var(--postmo-tint);border-left:3px solid var(--cms-link-color);padding:15px 19px;border-radius:0 9px 9px 0;margin:23px 0 0}
 .theme-postmo .postmo-catalog{padding:clamp(20px,3vw,30px);margin:0 0 20px}
 .theme-postmo .postmo-catalog-header{border-bottom:1px solid var(--postmo-line);padding-bottom:14px;margin-bottom:10px}
 .theme-postmo .postmo-catalog-heading{font-size:clamp(1.55rem,2.7vw,2.1rem);margin:0}
@@ -246,3 +246,31 @@ html.postmo-map-open{overflow:hidden}
  .theme-postmo .postmo-intro{padding:22px}
  .theme-postmo .postmo-map{border-radius:12px}
 }
+
+/* 3.0.3 — editorial typography: sans-serif titles and navigation, serif prose. */
+.theme-postmo h1,.theme-postmo h2,.theme-postmo h3,.theme-postmo h4,.theme-postmo h5,.theme-postmo h6{
+ font-family:var(--cms-heading-font);font-weight:650;letter-spacing:-.025em
+}
+.theme-postmo .postmo-header,.theme-postmo .postmo-alphabet-bar,
+.theme-postmo .postmo-catalog,.theme-postmo .postmo-search,
+.theme-postmo .postmo-kicker,.theme-postmo .postmo-featured .block-title,
+.theme-postmo .postmo-glossary,.theme-postmo .postmo-map,
+.theme-postmo .pagination,.theme-postmo .material-region-header .muted,
+.theme-postmo .material-region-sidebar .custom-values dt,
+.theme-postmo .postmo-author-byline,.theme-postmo .postmo-footer-bottom,
+.theme-postmo .material-page-actions,.theme-postmo .term-chip,
+.theme-postmo label,.theme-postmo input,.theme-postmo select,.theme-postmo button,.theme-postmo .button{
+ font-family:var(--cms-heading-font)
+}
+.theme-postmo .postmo-brand .postmo-wordmark{font-weight:700}
+.theme-postmo .postmo-intro p:not(.postmo-kicker),.theme-postmo .material-subtitle,
+.theme-postmo .material-region-body>.article-body,.theme-postmo .material-region-sidebar .custom-values dd,
+.theme-postmo .excerpt,.theme-postmo .postmo-footer-section p{font-family:var(--cms-font)}
+.theme-postmo .material-region-body>.article-body{font-size:1.12rem;line-height:1.8}
+.theme-postmo .postmo-intro p:not(.postmo-kicker){font-size:1.05rem;line-height:1.75}
+.theme-postmo .postmo-intro p.postmo-motto{font-size:clamp(1.15rem,2.6vw,1.5rem)}
+.theme-postmo .material-region-sidebar .custom-values dd{font-size:.98rem;line-height:1.65}
+.theme-postmo .material-region-header h1{font-weight:650;letter-spacing:-.035em}
+.theme-postmo .material-region-body .rich-content h2,.theme-postmo .material-region-body .rich-content h3{font-weight:650}
+.theme-postmo .material-region-body .rich-content figcaption{font-family:var(--cms-heading-font)}
+@media(max-width:520px){.theme-postmo .material-region-body>.article-body{font-size:1.04rem;line-height:1.75}}

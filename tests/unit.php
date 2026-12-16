@@ -30,6 +30,9 @@ function check(bool $condition, string $name): void
     }
     echo "OK: $name\n";
 }
+$postmoTypography=['font'=>'serif','heading_font'=>'system'];
+check(theme_postmo_refresh_typography(['font'=>'system','heading_font'=>'serif','accent'=>'#123456'],$postmoTypography)===['font'=>'serif','heading_font'=>'system','accent'=>'#123456'],'Postmo 3.0.3 typography defaults');
+check(theme_postmo_refresh_typography(['font'=>'mono','heading_font'=>'sans'],$postmoTypography)===['font'=>'mono','heading_font'=>'sans'],'Postmo custom typography retained');
 foreach (['/index.php' => '/', '/CMS/index.php' => '/CMS/', '/CMS/admin/index.php' => '/CMS/', '/CMS/install/index.php' => '/CMS/', '/sub/CMS/admin/login.php' => '/sub/CMS/'] as $script => $expected) {
     $_SERVER['SCRIPT_NAME'] = $script;
     check(base_path() === $expected, 'base path ' . $script);
