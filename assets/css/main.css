@@ -197,3 +197,10 @@ pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
 .public-theme .material-region-sidebar,.public-theme .material-region-related{border-color:color-mix(in srgb,var(--cms-text) 18%,var(--cms-surface))}
 @container (max-width:640px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}
+
+.material-region-header h1:has(+.material-subtitle){margin-bottom:8px}
+.material-subtitle{font-size:clamp(17px,2.1vw,23px);font-weight:400;line-height:1.4;margin:0 0 16px;opacity:.85;overflow-wrap:anywhere}
+.custom-values dd.external-sources{white-space:normal}
+.external-source-list{margin:0;padding:0;list-style:none}
+.external-source-list li{margin:0 0 6px;line-height:1.5;overflow-wrap:anywhere}
+.external-source-list li:last-child{margin-bottom:0}

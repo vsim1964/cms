@@ -2,15 +2,17 @@
 declare(strict_types=1);
 $articleRegions=$GLOBALS['cms_page_layout']['regions']??[];
 $sidebarImage=material_sidebar_image((int)$row['id']);
-$info=[];$links=[];
+$info=[];$links=[];$subtitle='';
 foreach($fields as $field){
+    if(($field['machine_name']??'')==='subtitle'&&in_array($field['field_type'],['text','textarea'],true)){$subtitle=$field['field_value'];continue;}
     if($field['field_type']==='entity_reference'||($field['machine_name']??'')==='see_also'){$links[]=$field;}
     else{$info[]=$field;}
 }
-$hasSidebar=$sidebarImage!==null||$info||$terms||!empty($articleRegions['material_sidebar']);
+$hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sidebar']);
 ?><p><a href="<?= e(url()) ?>">Все материалы</a></p>
 <article class="panel article material-article">
 <header class="material-region-header"><h1><?= e($row['title']) ?></h1>
+<?php if(trim($subtitle)!==''): ?><p class="material-subtitle"><?= e($subtitle) ?></p><?php endif; ?>
 <?php $display=type_metadata_options(site_settings(),(int)($type['id']??0)); $showType=$display['show_type']&&!empty($type['label']); ?>
 <?php if($showType||$display['show_date']): ?><p class="muted"><?php if($showType): ?><?= e($type['label']) ?><?php endif; ?><?php if($showType&&$display['show_date']): ?> · <?php endif; ?><?php if($display['show_date']): ?><time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time><?php endif; ?></p><?php endif; ?>
 <?= $articleRegions['material_header']??'' ?>
@@ -24,10 +26,10 @@ $hasSidebar=$sidebarImage!==null||$info||$terms||!empty($articleRegions['materia
 <?php if($hasSidebar): ?><aside class="material-region-sidebar" aria-label="Сведения о материале">
 <?php if($sidebarImage!==null): ?><div class="material-sidebar-image"><img class="article-image" src="<?= e(url('image.php?id='.$row['id'].'&slot=sidebar')) ?>" alt="<?= e($row['title']) ?>"></div><?php endif; ?>
 <?php render_public_fields($info); ?>
-<?php render_material_terms($terms); ?>
 <?= $articleRegions['material_sidebar']??'' ?>
 </aside><?php endif; ?>
 </div>
+<?php render_material_terms($terms); ?>
 <?php if($links||$related||$relatedPage>1||!empty($articleRegions['material_related'])): ?>
 <div class="material-region-related">
 <?php if($links): ?><section class="material-outgoing"><h2>Связи и дополнительные материалы</h2><?php render_material_link_fields($links); ?></section><?php endif; ?>
