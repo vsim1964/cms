@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Full logical snapshot, not executable SQL or an archive of PHP code.
 function backup_tables(): array
 {
-    return ['cms_schema_migrations','cms_settings','cms_users','cms_login_attempts','cms_materials','cms_content_types','cms_content_fields','cms_material_type_map','cms_field_values','cms_vocabularies','cms_terms','cms_type_vocabularies','cms_material_terms','cms_views','cms_reference_fields','cms_material_references','cms_blocks','cms_theme_settings','cms_roles','cms_role_permissions','cms_role_type_permissions','cms_user_roles','cms_user_state','cms_aliases','cms_menus','cms_menu_items','cms_rich_materials','cms_material_keys','cms_material_sidebar'];
+    return ['cms_schema_migrations','cms_settings','cms_users','cms_login_attempts','cms_materials','cms_content_types','cms_content_fields','cms_material_type_map','cms_field_values','cms_vocabularies','cms_terms','cms_type_vocabularies','cms_material_terms','cms_views','cms_reference_fields','cms_material_references','cms_blocks','cms_theme_settings','cms_roles','cms_role_permissions','cms_role_type_permissions','cms_user_roles','cms_user_state','cms_aliases','cms_menus','cms_menu_items','cms_rich_materials','cms_material_keys','cms_material_sidebar','cms_material_views'];
 }
 function backup_limit(): int{return 32*1024*1024;}
 
@@ -105,6 +105,11 @@ function backup_read(string $filename): array
         $data['tables']['cms_material_sidebar']=[];
         $data['tables']['cms_schema_migrations'][]=['version'=>14,'applied_at'=>gmdate('Y-m-d H:i:s')];
         $data['schema']=14;
+    }
+    if(is_array($data)&&($data['format']??null)==='cms-snapshot-v1'&&($data['schema']??null)===14&&CMS_SCHEMA_VERSION>=15&&is_array($data['tables']??null)&&!array_key_exists('cms_material_views',$data['tables'])&&is_array($data['tables']['cms_schema_migrations']??null)&&in_array(14,array_map('intval',array_column($data['tables']['cms_schema_migrations'],'version')),true)){
+        $data['tables']['cms_material_views']=[];
+        $data['tables']['cms_schema_migrations'][]=['version'=>15,'applied_at'=>gmdate('Y-m-d H:i:s')];
+        $data['schema']=15;
     }
     if(!is_array($data)||($data['format']??null)!=='cms-snapshot-v1'||($data['schema']??null)!==CMS_SCHEMA_VERSION||!is_array($data['tables']??null)||!is_array($data['files']??null)){throw new InvalidArgumentException('Неподдерживаемый формат или версия схемы.');}
     $tables=$data['tables'];

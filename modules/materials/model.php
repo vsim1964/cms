@@ -141,3 +141,12 @@ function material_change_status(int $id,string $target): void
         $pdo->commit();
     }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
 }
+
+// Aggregate only: no visitor identifiers or request metadata are stored.
+function material_record_view(int $id): void
+{
+    try{
+        $q=database()->prepare("INSERT INTO cms_material_views(material_id,view_count) SELECT id,1 FROM cms_materials WHERE id=? AND status='published' ON DUPLICATE KEY UPDATE view_count=LEAST(view_count+1,9223372036854775807)");
+        $q->execute([$id]);
+    }catch(Throwable $error){error_log('CMS material views: '.get_class($error));}
+}

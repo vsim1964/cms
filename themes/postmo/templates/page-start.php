@@ -9,9 +9,11 @@ if($isMaterial){$regions['material_search']=postmo_search_block();}
 else{$regions['right']=$regions['right']??'';}
 try{
     $navTypes=content_types();
-    if($isCatalog){[$letter,$typeFilter]=postmo_catalog_filters();$regions['right']=postmo_home_sidebar(site_settings()).($regions['right']??'');}
+    if($isCatalog){[$letter,$typeFilter]=postmo_catalog_filters();$regions['right']=postmo_home_sidebar(site_settings(),$typeFilter).($regions['right']??'');}
 }catch(Throwable $error){error_log('Postmo layout: '.get_class($error));}
-if(!$isMaterial){$regions['right']=postmo_search_block().($regions['right']??'');}
+$glossary=postmo_glossary_block();
+if(!$isMaterial){$regions['right']=postmo_search_block().($regions['right']??'').$glossary;}
+else{$regions['material_glossary']=$glossary;}
 $columns=(!empty($regions['left'])?' has-left':'').(!empty($regions['right'])?' has-right':'');
 $GLOBALS['cms_page_layout']['regions']=$regions;
 ?><!doctype html>

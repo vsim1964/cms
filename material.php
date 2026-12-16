@@ -17,6 +17,7 @@ try {
     unavailable($error);
 }
 page_start($row['title'],false,!empty($GLOBALS['cms_home_dispatch'])?['scope'=>'home','material_page'=>true]:['scope'=>'material','key'=>(string)$row['id'],'type_id'=>(int)($type['id']??0)]);
+if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'){material_record_view((int)$row['id']);}
 require theme_template('material');
 render_material_actions($pageUser,$row,(int)($type['id']??0));
 echo '<script src="'.e(url('assets/js/image-viewer.js?v='.CMS_VERSION)).'" defer></script>';

@@ -8,7 +8,7 @@ foreach($fields as $field){
     if($field['field_type']==='entity_reference'||($field['machine_name']??'')==='see_also'){$links[]=$field;}
     else{$info[]=$field;}
 }
-$hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sidebar'])||!empty($articleRegions['material_search']);
+$hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sidebar'])||!empty($articleRegions['material_search'])||!empty($articleRegions['material_glossary']);
 ?><?php if(($GLOBALS['cms_render_theme']??'')!=='postmo'): ?><p><a href="<?= e(url()) ?>">Все материалы</a></p><?php endif; ?>
 <article class="panel article material-article">
 <header class="material-region-header"><h1><?= e($row['title']) ?></h1>
@@ -28,6 +28,7 @@ $hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sideba
 <?php if($sidebarImage!==null): ?><div class="material-sidebar-image"><img class="article-image" src="<?= e(url('image.php?id='.$row['id'].'&slot=sidebar')) ?>" alt="<?= e($row['title']) ?>"></div><?php endif; ?>
 <?php render_public_fields($info); ?>
 <?= $articleRegions['material_sidebar']??'' ?>
+<?= $articleRegions['material_glossary']??'' ?>
 </aside><?php endif; ?>
 </div>
 <?php render_material_terms($terms); ?>

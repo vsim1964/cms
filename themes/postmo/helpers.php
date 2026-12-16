@@ -54,9 +54,33 @@ function postmo_catalog_rows(string $letter,int $type,int $page): array
     $q=database()->prepare('SELECT m.id,m.title FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types ct ON ct.id=mt.type_id WHERE '.implode(' AND ',$conditions).' ORDER BY m.title,m.id LIMIT 101 OFFSET '.$offset);
     $q->execute($args);return $q->fetchAll();
 }
-function postmo_popular_tags(): array
+function postmo_featured_article(int $type,bool $popular): ?array
 {
-    return database()->query("SELECT t.id,t.label,COUNT(*) AS total FROM cms_terms t JOIN cms_vocabularies v ON v.id=t.vocabulary_id JOIN cms_material_terms mt ON mt.term_id=t.id JOIN cms_materials m ON m.id=mt.material_id WHERE v.machine_name='postmo_tags' AND m.status='published' GROUP BY t.id,t.label ORDER BY total DESC,t.label,t.id LIMIT 40")->fetchAll();
+    $where=["m.status='published'"];$args=[];
+    if($type){$where[]='mt.type_id=?';$args[]=$type;}
+    else{$names=postmo_encyclopedia_types();$where[]='ct.machine_name IN ('.implode(',',array_fill(0,count($names),'?')).')';$args=$names;}
+    if($popular){$where[]='COALESCE(v.view_count,0)>0';}
+    $order=$popular?'v.view_count DESC,m.created_at DESC,m.id DESC':'m.created_at DESC,m.id DESC';
+    $q=database()->prepare('SELECT m.id,m.title,m.image_name FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types ct ON ct.id=mt.type_id LEFT JOIN cms_material_views v ON v.material_id=m.id WHERE '.implode(' AND ',$where).' ORDER BY '.$order.' LIMIT 1');
+    $q->execute($args);return $q->fetch()?:null;
+}
+function postmo_featured_block(string $title,?array $row): void
+{
+    ?><section class="site-block postmo-featured"><h2 class="block-title"><?= e($title) ?></h2>
+    <?php if($row): ?><a class="postmo-featured-link" href="<?= e(url('material.php?id='.$row['id'])) ?>">
+    <?php if(!empty($row['image_name'])): ?><img class="postmo-featured-image" src="<?= e(url('image.php?id='.$row['id'])) ?>" alt="" loading="lazy">
+    <?php else: ?><div class="postmo-featured-placeholder" aria-hidden="true"></div><?php endif; ?>
+    <span class="postmo-featured-title"><?= e($row['title']) ?></span></a>
+    <?php else: ?><div class="postmo-featured-placeholder" aria-hidden="true"></div><?php endif; ?></section><?php
+}
+function postmo_glossary_block(): string
+{
+    try{
+        $q=database()->prepare("SELECT m.id FROM cms_material_keys k JOIN cms_materials m ON m.id=k.material_id WHERE k.machine_name=? AND m.status='published'");
+        $q->execute(['postmo_glossary']);$id=$q->fetchColumn();
+        if(!$id){return '';}
+        return '<section class="site-block postmo-glossary"><a href="'.e(url('material.php?id='.$id)).'">Словник</a></section>';
+    }catch(Throwable $error){error_log('Postmo glossary: '.get_class($error));return '';}
 }
 function postmo_search_block(): string
 {
@@ -66,16 +90,18 @@ function postmo_search_block(): string
     </form></section>
     <?php return (string)ob_get_clean();
 }
-function postmo_home_sidebar(array $settings): string
+function postmo_home_sidebar(array $settings,int $type=0): string
 {
     ob_start();
     if(!empty($settings['postmo_cover'])): ?>
     <section class="site-block postmo-cover"><img src="<?= e(url('logo.php?slot=postmo_cover')) ?>" alt="Обложка сайта"></section>
     <?php endif; ?>
-    <?php try{$tags=postmo_popular_tags();}catch(Throwable $e){$tags=[];error_log('Postmo tags: '.get_class($e));}
-    if($tags): ?><section class="site-block postmo-tags"><h2 class="block-title">Теги</h2><div class="postmo-tag-list">
-    <?php foreach($tags as $tag): ?><a href="<?= e(url('term.php?id='.$tag['id'])) ?>"><?= e($tag['label']) ?> <span><?= e($tag['total']) ?></span></a><?php endforeach; ?>
-    </div></section><?php endif;
+    <?php
+    $latest=null;$popular=null;
+    try{$latest=postmo_featured_article($type,false);$popular=postmo_featured_article($type,true);}
+    catch(Throwable $error){error_log('Postmo featured: '.get_class($error));}
+    postmo_featured_block('Новая статья',$latest);
+    postmo_featured_block('Популярная статья',$popular);
     return (string)ob_get_clean();
 }
 
