@@ -31,8 +31,10 @@ $GLOBALS['cms_page_layout']['regions']=$regions;
 <?php else: ?><nav aria-label="Основное меню"><a href="<?= e(url()) ?>"<?= $isCatalog&&!$typeFilter?' aria-current="page"':'' ?>>Энциклопедия постмодерна</a><?php
 $labels=postmo_sections();
 $byName=array_column($navTypes,null,'machine_name');foreach($labels as $key=>$label):if(!isset($byName[$key])){continue;} ?><a href="<?= e(postmo_catalog_url('',(int)$byName[$key]['id'])) ?>"<?= $typeFilter===(int)$byName[$key]['id']?' aria-current="page"':'' ?>><?= e($label) ?></a><?php endforeach; ?></nav><?php endif; ?>
+<a class="postmo-map-trigger" data-map-open href="<?= e(url('taxonomy.php')) ?>" aria-haspopup="dialog" aria-controls="postmo-site-map">Карта сайта</a>
 <a class="postmo-login" href="<?= e(url('admin/')) ?>">Вход</a>
 </div></div></header>
+<?php require __DIR__.'/site-map.php'; ?>
 <?php if(!empty($regions['header'])): ?><div class="wrap region-header"><?= $regions['header'] ?></div><?php endif; ?>
 <div class="postmo-alphabet-bar"><nav class="wrap postmo-alphabet" aria-label="Алфавитный указатель">
 <?php foreach(postmo_letters() as $item): ?><a href="<?= e(postmo_catalog_url($item,$typeFilter)) ?>"<?= $isCatalog&&$letter===$item?' aria-current="page"':'' ?>><?= e($item==='latin'?'A–Z':($item==='other'?'#':$item)) ?></a><?php endforeach; ?>

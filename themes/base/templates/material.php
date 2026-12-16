@@ -9,7 +9,7 @@ foreach($fields as $field){
     else{$info[]=$field;}
 }
 $hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sidebar'])||!empty($articleRegions['material_search']);
-?><p><a href="<?= e(url()) ?>">Все материалы</a></p>
+?><?php if(($GLOBALS['cms_render_theme']??'')!=='postmo'): ?><p><a href="<?= e(url()) ?>">Все материалы</a></p><?php endif; ?>
 <article class="panel article material-article">
 <header class="material-region-header"><h1><?= e($row['title']) ?></h1>
 <?php if(trim($subtitle)!==''): ?><p class="material-subtitle"><?= e($subtitle) ?></p><?php endif; ?>

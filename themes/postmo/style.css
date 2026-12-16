@@ -66,3 +66,41 @@
 .public-theme.theme-postmo .postmo-alphabet a:not(.button):hover,
 .public-theme.theme-postmo .postmo-catalog a:not(.button):hover{color:var(--cms-link-color);background:#fae8eb;cursor:pointer}
 .public-theme.theme-postmo .postmo-nav a:not(.button):hover{box-shadow:0 0 0 4px #fae8eb}
+
+/* Native modal: backdrop stays visible; only the inner body scrolls. */
+html.postmo-map-open{overflow:hidden}
+.theme-postmo .postmo-map{width:min(1440px,calc(100% - 80px));max-width:none;max-height:calc(100% - 80px);height:min(900px,calc(100% - 80px));padding:0;border:1px solid #e1e3e5;border-radius:10px;background:#fafaf7;color:#212529;box-shadow:0 18px 80px #0004;overflow:hidden;margin:auto}
+.theme-postmo .postmo-map[open]{display:flex;flex-direction:column}
+.theme-postmo .postmo-map::backdrop{background:rgba(14,20,28,.65)}
+.theme-postmo .postmo-map-header{display:flex;align-items:start;justify-content:space-between;gap:20px;padding:22px 30px 16px;border-bottom:1px solid #e4e5e1}
+.theme-postmo .postmo-map-header h2{font-size:1.65rem;margin:0 0 4px}
+.theme-postmo .postmo-map-header p{font-size:14px;color:#62686b;margin:0}
+.theme-postmo .postmo-map-close{flex:0 0 40px;width:40px;height:40px;padding:0;background:transparent;color:#343a40;border:1px solid #d8dad6;border-radius:50%;font:normal 28px/1 Arial,sans-serif;display:grid;place-items:center}
+.theme-postmo .postmo-map-close:hover{color:var(--cms-link-color);background:#fae8eb}
+.theme-postmo .postmo-map-switch{display:flex;gap:8px;flex-wrap:wrap;padding:14px 30px;background:#fff;border-bottom:1px solid #e4e5e1;overflow:auto;max-height:30%}
+.theme-postmo .postmo-map-switch button{background:transparent;color:#263746;border:1px solid #e2e3df;padding:8px 12px;border-radius:5px;font-size:14px;line-height:1.3;text-align:left}
+.theme-postmo .postmo-map-switch button span{font-size:11px;opacity:.7;margin-left:4px;font-weight:400}
+.theme-postmo .postmo-map-switch button:hover,.theme-postmo .postmo-map-switch button[aria-pressed=true]{color:var(--cms-link-color);background:#fae8eb;border-color:#eac4ca}
+.theme-postmo .postmo-map-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px 30px 30px}
+.theme-postmo .postmo-map-panel[hidden]{display:none}
+.theme-postmo .postmo-map-panel h3{font-size:1.15rem;margin:0 0 10px}
+.theme-postmo .postmo-map-description{font-size:14px;color:#62686b;margin:0 0 20px}
+.theme-postmo .postmo-map-empty{padding:24px 30px}
+.theme-postmo .postmo-map-tree,.theme-postmo .postmo-map-children{list-style:none;margin:0;padding:0}
+.theme-postmo .postmo-map-tree{columns:4 240px;column-gap:26px;column-rule:1px solid #e6e7e3}
+.theme-postmo .postmo-map-tree>li{break-inside:avoid;padding:8px 0;margin:0 0 8px;border-bottom:1px solid #e9eae6}
+.theme-postmo .postmo-map-tree>li.postmo-map-leaf{padding:3px 0;margin:0;border:0}
+.theme-postmo .postmo-map-tree a{display:flex;align-items:baseline;gap:7px;padding:3px 5px;border-radius:3px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.public-theme.theme-postmo .postmo-map-tree a:not(.button){color:#212529}
+.public-theme.theme-postmo .postmo-map-tree a:not(.button):hover{color:var(--cms-link-color);background:#fae8eb}
+.theme-postmo .postmo-map-folder>a{font-weight:700}
+.theme-postmo .postmo-map-folder-icon{flex:0 0 17px;align-self:center;color:#747b77}
+.theme-postmo .postmo-map-children{margin:2px 0 0 13px;padding-left:12px;border-left:1px solid #cbd0c9}
+.theme-postmo .postmo-map-children>li{position:relative}
+.theme-postmo .postmo-map-children>li::before{content:"";position:absolute;width:9px;border-top:1px solid #cbd0c9;left:-12px;top:13px}
+@media(max-width:820px){
+ .theme-postmo .postmo-map{width:calc(100% - 32px);height:calc(100% - 48px);max-height:calc(100% - 48px)}
+ .theme-postmo .postmo-map-header,.theme-postmo .postmo-map-switch,.theme-postmo .postmo-map-scroll{padding-left:16px;padding-right:16px}
+ .theme-postmo .postmo-map-tree{columns:2 210px;column-gap:18px}
+}
+@media(max-width:480px){.theme-postmo .postmo-map-tree{columns:1}.theme-postmo .postmo-map-header h2{font-size:1.3rem}}
