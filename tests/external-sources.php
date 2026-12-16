@@ -12,3 +12,15 @@ check(external_source_line('Name — javascript:alert(1)')==='Name — javascrip
 check(substr_count(external_source_line('See https://example.org/a and https://example.org/b'),'<a href=')===2,'two addresses');
 check(str_contains(external_source_line('Name — https://example.org/?a=1&b=2'),'a=1&amp;b=2'),'escape href');
 check(str_ends_with(external_source_line('Name — https://example.org/.'),'</a>.'),'sentence punctuation');
+
+ob_start();
+render_field_paragraphs("  Первый источник\r\n\r\nВторой <текст>\n  Третий");
+check(ob_get_clean()==='<p>Первый источник</p><p>Второй &lt;текст&gt;</p><p>Третий</p>','each nonempty source line becomes an escaped paragraph');
+ob_start();
+render_public_fields([['machine_name'=>'bibliography','label'=>'Литература','field_type'=>'textarea','field_value'=>"A\nB"]],true);
+$html=ob_get_clean();
+check(str_contains($html,'field-paragraphs')&&str_contains($html,'<p>A</p><p>B</p>'),'Postmo sidebar bibliography paragraphs');
+ob_start();
+render_public_fields([['machine_name'=>'external_links','label'=>'Источники','field_type'=>'textarea','field_value'=>"https://example.org/a\nhttps://example.org/b"]],true);
+$html=ob_get_clean();
+check(substr_count($html,'<li>')===2&&substr_count($html,'<a href=')===2,'source list retains two clickable links');

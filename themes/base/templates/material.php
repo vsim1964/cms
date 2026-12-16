@@ -27,7 +27,7 @@ $hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sideba
 <?php if($hasSidebar): ?><aside class="material-region-sidebar" aria-label="Поиск и сведения о материале">
 <?= $articleRegions['material_search']??'' ?>
 <?php if($sidebarImage!==null): ?><div class="material-sidebar-image"><img class="article-image" src="<?= e(url('image.php?id='.$row['id'].'&slot=sidebar')) ?>" alt="<?= e($row['title']) ?>"></div><?php endif; ?>
-<?php render_public_fields($info); ?>
+<?php render_public_fields($info,($GLOBALS['cms_render_theme']??'')==='postmo'); ?>
 <?= $articleRegions['material_sidebar']??'' ?>
 <?= $articleRegions['material_glossary']??'' ?>
 </aside><?php endif; ?>

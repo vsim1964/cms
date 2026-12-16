@@ -82,13 +82,26 @@ function render_external_sources(string $value): void
     echo '</ul>';
 }
 
-function render_public_fields(array $fields): void
+// Display each stored line as its own paragraph, without changing the saved text.
+function render_field_paragraphs(string $value): void
+{
+    foreach(preg_split('/\R/u',$value)?:[] as $line){
+        $line=trim($line);
+        if($line!==''){echo '<p>'.e($line).'</p>';}
+    }
+}
+
+function render_public_fields(array $fields,bool $paragraphs=false): void
 {
     if (!$fields) { return; }
-    ?><dl class="custom-values"><?php foreach($fields as $field): ?>
-    <dt><?= e($field['label']) ?></dt><dd class="article-body<?= ($field['machine_name']??'')==='external_links'&&in_array($field['field_type'],['text','textarea'],true)?' external-sources':'' ?>">
+    ?><dl class="custom-values"><?php foreach($fields as $field):
+    $external=($field['machine_name']??'')==='external_links'&&in_array($field['field_type'],['text','textarea'],true);
+    $asParagraphs=$paragraphs&&!$external&&$field['field_type']==='textarea'&&preg_match('/\R/u',$field['field_value'])===1;
+    ?>
+    <dt><?= e($field['label']) ?></dt><dd class="article-body<?= $external?' external-sources':($asParagraphs?' field-paragraphs':'') ?>">
     <?php if ($field['field_type']==='entity_reference'): ?><?php render_reference_links($field['links']); ?>
-    <?php elseif (($field['machine_name']??'')==='external_links'&&in_array($field['field_type'],['text','textarea'],true)): ?><?php render_external_sources($field['field_value']); ?>
+    <?php elseif ($external): ?><?php render_external_sources($field['field_value']); ?>
+    <?php elseif ($asParagraphs): ?><?php render_field_paragraphs($field['field_value']); ?>
     <?php elseif ($field['field_type']==='url' && valid_field_value(['field_type'=>'url','required_flag'=>0],$field['field_value'])): ?>
     <a href="<?= e($field['field_value']) ?>" rel="nofollow noreferrer"><?= e($field['field_value']) ?></a>
     <?php elseif($field['field_type']==='boolean'): ?><?= $field['field_value']==='1'?'Да':'Нет' ?>
