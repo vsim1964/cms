@@ -12,6 +12,7 @@ declare(strict_types=1);
 <link rel="stylesheet" href="<?= e(url('themes/'.$state['key'].'/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(url('theme-css.php')) ?>"><?php endif; ?>
 <link rel="stylesheet" href="<?= e(url('assets/css/rich-editor.css?v='.CMS_VERSION)) ?>">
+<?php if($themed){render_extension_assets();} ?>
 </head>
 <body class="<?= $themed?'public-theme theme-'.e($state['key']):($admin?'admin-theme'.(($context['scope']??'')==='material_catalog'?' admin-material-catalog':''):'') ?>">
 <header class="topbar"><div class="wrap topbar-inner">

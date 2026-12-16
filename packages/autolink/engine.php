@@ -167,7 +167,23 @@ function autolink_matches(string $text,array $index,array &$seen,bool $firstOnly
     return $out;
 }
 
-function autolink_filter(string $html,bool $rich,array $index,int $self,callable $href,bool $firstOnly=true): string
+function autolink_preview_text(string $text): string
+{
+    $text=trim(preg_replace('/\s+/u',' ',$text)??'');
+    if(preg_match('/\A(.{0,420})/us',$text,$m)&&strlen($m[1])<strlen($text)){
+        $short=preg_replace('/\s+\S*\z/u','',$m[1])??$m[1];
+        return rtrim($short!==''?$short:$m[1]).'…';
+    }
+    return $text;
+}
+
+function autolink_preview_attributes(array $preview): array
+{
+    if(!is_string($preview['title']??null)||trim($preview['title'])===''){return [];}
+    return ['data-autolink-title'=>$preview['title'],'data-autolink-summary'=>autolink_preview_text((string)($preview['summary']??''))];
+}
+
+function autolink_filter(string $html,bool $rich,array $index,int $self,callable $href,bool $firstOnly=true,array $previews=[]): string
 {
     $seen=[$self=>false];
     if(!$rich){
@@ -175,7 +191,8 @@ function autolink_filter(string $html,bool $rich,array $index,int $self,callable
         $matches=autolink_matches($text,$index,$seen,$firstOnly);if(!$matches){return $html;}
         $out='';$last=0;
         foreach($matches as [$start,$length,$id]){
-            $out.=e(substr($text,$last,$start-$last)).'<a class="autolink" href="'.e($href($id)).'">'.e(substr($text,$start,$length)).'</a>';
+            $attrs='';foreach(autolink_preview_attributes($previews[$id]??[]) as $name=>$value){$attrs.=' '.$name.'="'.e($value).'"';}
+            $out.=e(substr($text,$last,$start-$last)).'<a class="autolink" href="'.e($href($id)).'"'.$attrs.'>'.e(substr($text,$start,$length)).'</a>';
             $last=$start+$length;
         }
         return $out.e(substr($text,$last));
@@ -204,6 +221,7 @@ function autolink_filter(string $html,bool $rich,array $index,int $self,callable
         foreach($matches as [$start,$length,$id]){
             if($start>$last){$parent->insertBefore($doc->createTextNode(substr($text,$last,$start-$last)),$node);}
             $a=$doc->createElement('a');$a->setAttribute('class','autolink');$a->setAttribute('href',$href($id));
+            foreach(autolink_preview_attributes($previews[$id]??[]) as $name=>$value){$a->setAttribute($name,$value);}
             $a->appendChild($doc->createTextNode(substr($text,$start,$length)));$parent->insertBefore($a,$node);
             $last=$start+$length;
         }

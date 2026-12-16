@@ -28,3 +28,14 @@ if(class_exists('DOMDocument')){
     $h=autolink_filter('<h2>Барт</h2><p><em>Ролана Барта</em> и Бартом. <a href="/cms/2">Источник</a> Мистификация.</p>',true,$index,99,$href);
     verify(str_contains($h,'<h2>Барт</h2>')&&str_contains($h,'<em><a')&&substr_count($h,'href="/cms/1"')===1&&substr_count($h,'href="/cms/2"')===1,'rich markup and existing links');
 }else{echo "SKIP: DOM extension unavailable\n";}
+
+$preview=[1=>['title'=>'Ролан <Барт>','summary'=>'Аннотация "цитата"']];
+$h=autolink_filter('Барт',false,$index,99,$href,true,$preview);
+verify(str_contains($h,'data-autolink-title="Ролан &lt;Барт&gt;"')&&str_contains($h,'data-autolink-summary="Аннотация &quot;цитата&quot;"'),'escaped preview data');
+verify(!str_contains($run('Барт'),'data-autolink-title'),'preview optional');
+verify(autolink_preview_text("  Первая\n строка  ")==='Первая строка','preview whitespace');
+if(class_exists('DOMDocument')){
+    $h=autolink_filter('<p>Барт</p>',true,$index,99,$href,true,$preview);
+    $doc=rich_document($h);$a=$doc->getElementsByTagName('a')->item(0);
+    verify($a&&$a->getAttribute('data-autolink-title')==='Ролан <Барт>','rich preview data');
+}

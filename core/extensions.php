@@ -22,7 +22,7 @@ function extension_registry(): array
             $m=json_decode((string)file_get_contents($manifest),true,32,JSON_THROW_ON_ERROR);
             if(!is_array($m)||($m['id']??null)!==$id||($m['api']??null)!==CMS_EXTENSION_API){continue;}
             if(!is_string($m['name']??null)||$m['name']===''||!is_string($m['version']??null)||!preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/D',$m['version'])){continue;}
-            $registry[$id]=['id'=>$id,'name'=>$m['name'],'version'=>$m['version'],'description'=>is_string($m['description']??null)?$m['description']:'','entry'=>$entry];
+            $registry[$id]=['id'=>$id,'name'=>$m['name'],'version'=>$m['version'],'description'=>is_string($m['description']??null)?$m['description']:'','entry'=>$entry,'assets'=>extension_asset_names($m['assets']??[])];
         }catch(Throwable $error){error_log('CMS extension manifest: '.$id);}
     }
     ksort($registry);return $registry;
@@ -84,4 +84,40 @@ function extension_filter_article(string $html,array $row,bool $rich): string
         }
     }catch(Throwable $error){error_log('CMS extensions: '.get_class($error));}
     return $html;
+}
+
+
+// Only explicitly declared, flat CSS/JS files may leave the protected extension directory.
+function extension_asset_names(mixed $raw): array
+{
+    if(!is_array($raw)){return [];}
+    $out=[];
+    foreach($raw as $name){
+        if(is_string($name)&&preg_match('/\A[a-zA-Z0-9_-]{1,80}\.(?:css|js)\z/D',$name)){$out[$name]=true;}
+    }
+    return array_keys($out);
+}
+
+function extension_asset_path(array $module,string $name): ?string
+{
+    if(!in_array($name,$module['assets']??[],true)){return null;}
+    $path=dirname($module['entry']).'/'.$name;
+    return !is_link($path)&&is_file($path)&&is_readable($path)?$path:null;
+}
+
+function render_extension_assets(): void
+{
+    try{
+        $registry=extension_registry();if(!$registry){return;}
+        $settings=site_settings();
+        foreach($registry as $id=>$module){
+            if(!$module['assets']||!extension_state($id,$settings)['enabled']){continue;}
+            foreach($module['assets'] as $name){
+                if(extension_asset_path($module,$name)===null){continue;}
+                $src=e(url('extension-asset.php?module='.rawurlencode($id).'&file='.rawurlencode($name).'&v='.rawurlencode($module['version'])));
+                if(str_ends_with($name,'.css')){echo '<link rel="stylesheet" href="'.$src.'">'."\n";}
+                else{echo '<script defer src="'.$src.'"></script>'."\n";}
+            }
+        }
+    }catch(Throwable $error){error_log('CMS extension assets: '.get_class($error));}
 }
