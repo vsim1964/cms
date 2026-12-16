@@ -21,7 +21,7 @@ function render_material_actions(?array $user,array $row,int $typeId,bool $onPag
         echo '<div class="panel material-page-actions" aria-label="Управление материалом">';
         echo '<span class="status material-current-status '.e($row['status']).'">'.e(material_status_message($row['status'])).'</span>';
     }else{
-        echo '<a href="'.e(url($edit)).'">Редактировать</a>';
+        echo '<a href="'.e(url($edit)).'">Внести изменения</a>';
     }
     $targets=material_status_targets($row['status']);
     foreach($targets as $target=>$label){
@@ -30,5 +30,5 @@ function render_material_actions(?array $user,array $row,int $typeId,bool $onPag
             .'<input type="hidden" name="id" value="'.e($id).'"><input type="hidden" name="status" value="'.e($target).'">'
             .'<button type="submit"'.($target!=='published'?' class="secondary"':'').'>'.e($label).'</button></form>';
     }
-    if($onPage){echo '<a class="button" href="'.e(url($edit)).'">Редактировать</a></div>';}
+    if($onPage){echo '<a class="button" href="'.e(url($edit)).'">Внести изменения</a></div>';}
 }
