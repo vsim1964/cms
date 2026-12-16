@@ -113,8 +113,8 @@ function bulk_one(string $section,array $c,int $scope,string $action,int $id,arr
 }
 function bulk_delete_materials(array $ids,array $user): void
 {
-    // All-or-nothing: internal references of the selected set can be removed,
-    // but references from unselected articles must remain untouched.
+    // All-or-nothing: clean incoming links to selected targets, including
+    // links from unselected articles, without deleting those articles.
     $pdo=database();$pdo->beginTransaction();$images=[];
     try{
         $typeIds=[];
@@ -134,7 +134,7 @@ function bulk_delete_materials(array $ids,array $user): void
             $images[]=$r['image_name'];$images[]=material_sidebar_image($id);
         }
         $marks=implode(',',array_fill(0,count($ids),'?'));
-        $pdo->prepare('DELETE FROM cms_material_references WHERE source_id IN ('.$marks.') AND target_id IN ('.$marks.')')->execute(array_merge($ids,$ids));
+        material_remove_incoming_references($pdo,$ids);
         $pdo->prepare('DELETE FROM cms_materials WHERE id IN ('.$marks.')')->execute($ids);
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction()){$pdo->rollBack();}throw $e;}

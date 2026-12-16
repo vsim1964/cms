@@ -88,3 +88,41 @@ function public_reverse_references(int $id,int $page=1): array
     $stmt=database()->prepare("SELECT s.id,s.title,t.label AS type_label,f.id AS field_id,f.label AS field_label FROM cms_material_references r JOIN cms_content_fields f ON f.id=r.field_id AND f.public_flag=1 JOIN cms_materials s ON s.id=r.source_id AND s.status='published' JOIN cms_material_type_map mm ON mm.material_id=s.id JOIN cms_content_types t ON t.id=mm.type_id WHERE r.target_id=? ORDER BY t.label,f.label,f.id,s.title,s.id LIMIT 51 OFFSET ".((max(1,min(100000,$page))-1)*50));
     $stmt->execute([$id]);return $stmt->fetchAll();
 }
+
+
+// Incoming structured relations. One row per referring article, not per field.
+function material_incoming_references(PDO $pdo,array $ids): array
+{
+    if(!$ids){return [];}
+    $marks=implode(',',array_fill(0,count($ids),'?'));
+    $q=$pdo->prepare('SELECT m.id,m.title,m.status,m.author_id,mm.type_id,COUNT(*) AS reference_count,MAX(f.required_flag) AS has_required FROM cms_material_references r JOIN cms_materials m ON m.id=r.source_id JOIN cms_material_type_map mm ON mm.material_id=m.id JOIN cms_content_fields f ON f.id=r.field_id WHERE r.target_id IN ('.$marks.') AND r.source_id NOT IN ('.$marks.') GROUP BY m.id,m.title,m.status,m.author_id,mm.type_id ORDER BY m.title,m.id');
+    $q->execute(array_merge($ids,$ids));
+    return $q->fetchAll();
+}
+
+// Call only inside the same transaction that deletes the locked target rows.
+// Remove exactly incoming references; outgoing references cascade on deletion.
+function material_remove_incoming_references(PDO $pdo,array $ids): void
+{
+    if(!$pdo->inTransaction()){throw new LogicException('Reference cleanup requires a transaction.');}
+    if(!$ids){return;}
+    $marks=implode(',',array_fill(0,count($ids),'?'));
+    $pdo->prepare('DELETE FROM cms_material_references WHERE target_id IN ('.$marks.')')->execute($ids);
+}
+
+// Deletion authorization covers cleanup of links to the deleted target;
+// do not disclose the titles of source articles the actor cannot read.
+function render_material_deletion_references(array $rows,array $user): void
+{
+    if(!$rows){return;}
+    echo '<p>На удаляемые материалы ссылаются другие материалы: '.e(count($rows)).'. Ссылки в их полях будут удалены автоматически. Сами материалы, их тексты и остальные связи сохранятся.</p><ul>';
+    $hidden=0;$required=false;
+    foreach($rows as $row){
+        $required=$required||(bool)$row['has_required'];
+        if(!material_can_read($user,$row,(int)$row['type_id'])){$hidden++;continue;}
+        echo '<li>'.e($row['title']).' — '.e($row['reference_count']).' ссылок</li>';
+    }
+    if($hidden){echo '<li>Материалы, недоступные для просмотра: '.e($hidden).'</li>';}
+    echo '</ul>';
+    if($required){echo '<p class="notice">Среди удаляемых связей есть обязательные поля. Если поле опустеет, его потребуется заполнить при следующем сохранении или публикации связанного материала. Текущий статус не изменится.</p>';}
+}

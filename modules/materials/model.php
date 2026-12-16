@@ -138,6 +138,7 @@ function delete_managed_material(int $id): ?string
         $q->execute([$id]);$row=$q->fetch();$actor=current_user();
         if(!$row||!material_permission($actor,'delete',$row,(int)$row['type_id'])){throw new InvalidArgumentException('Нет разрешения на удаление материала.');}
         $sidebar=material_sidebar_image($id);
+        material_remove_incoming_references($pdo,[$id]);
         material_delete($id);$pdo->commit();remove_image($sidebar);return $row['image_name'];
     }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
 }
