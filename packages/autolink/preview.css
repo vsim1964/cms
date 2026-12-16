@@ -1,15 +1,18 @@
 
 .autolink-preview[hidden]{display:none}
 .autolink-preview{position:fixed;z-index:10000;width:360px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:15px 17px;background:var(--cms-surface,#fff);color:var(--cms-text,#263735);border:1px solid color-mix(in srgb,currentColor 17%,transparent);border-radius:12px;box-shadow:0 7px 28px rgba(0,0,0,.16);overflow-wrap:anywhere;max-height:calc(100vh - 24px);overflow:auto}
-.autolink-preview-title{font-family:var(--cms-heading-font,system-ui,sans-serif);font-size:1.05rem;font-weight:650;line-height:1.25;color:var(--cms-link-color,#246765);margin:0}
+.autolink-preview-title{font-family:var(--cms-heading-font,system-ui,sans-serif);font-size:1.05rem;font-weight:650;line-height:1.25;color:inherit;margin:0}
 .autolink-preview-summary{font-family:var(--cms-font,Georgia,serif);font-size:.94rem;line-height:1.4;margin:8px 0 0;white-space:normal}
 .autolink-preview-summary:empty{display:none}
 
-/* The entire preview is a native link, including its title, summary and padding. */
-.public-theme a.autolink-preview{display:block;color:var(--cms-text,#263735);text-decoration:none;cursor:pointer}
+/* The card is a link, but its content retains the ordinary text style. */
+.public-theme a.autolink-preview,
+.public-theme a.autolink-preview:link,
+.public-theme a.autolink-preview:visited,
+.public-theme a.autolink-preview:hover,
+.public-theme a.autolink-preview:active,
+.public-theme a.autolink-preview:focus-visible{display:block;color:var(--cms-text,#263735);text-decoration:none;cursor:pointer}
 .public-theme a.autolink-preview[hidden]{display:none}
-.autolink-preview-title,.autolink-preview-summary,.autolink-preview-action{display:block}
-.autolink-preview-action{font-family:var(--cms-heading-font,system-ui,sans-serif);font-size:.83rem;font-weight:600;line-height:1.3;color:var(--cms-link-color,#246765);margin-top:12px}
-.public-theme a.autolink-preview:hover,.public-theme a.autolink-preview:focus-visible{border-color:var(--cms-link-color,#246765)}
-.autolink-preview:hover .autolink-preview-title,.autolink-preview:hover .autolink-preview-action{text-decoration:underline}
-.autolink-preview-summary:empty{display:none}
+.public-theme .autolink-preview-title,.public-theme .autolink-preview-summary{display:block;color:inherit;text-decoration:none}
+.public-theme .autolink-preview-summary:empty{display:none}
+.public-theme a.autolink-preview:focus-visible{outline:2px solid currentColor;outline-offset:3px}

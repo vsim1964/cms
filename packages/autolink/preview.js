@@ -14,10 +14,7 @@
   const summary = document.createElement('span');
   summary.className = 'autolink-preview-summary';
   summary.id = 'cms-autolink-preview-summary';
-  const action = document.createElement('span');
-  action.className = 'autolink-preview-action';
-  action.textContent = 'Читать статью →';
-  card.append(title, summary, action);
+  card.append(title, summary);
   document.body.append(card);
   let active = null, pending = null, showTimer = 0, hideTimer = 0, previousDescription = null;
   function hide() {
