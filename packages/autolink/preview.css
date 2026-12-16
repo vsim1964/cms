@@ -4,3 +4,12 @@
 .autolink-preview-title{font-family:var(--cms-heading-font,system-ui,sans-serif);font-size:1.05rem;font-weight:650;line-height:1.25;color:var(--cms-link-color,#246765);margin:0}
 .autolink-preview-summary{font-family:var(--cms-font,Georgia,serif);font-size:.94rem;line-height:1.4;margin:8px 0 0;white-space:normal}
 .autolink-preview-summary:empty{display:none}
+
+/* The entire preview is a native link, including its title, summary and padding. */
+.public-theme a.autolink-preview{display:block;color:var(--cms-text,#263735);text-decoration:none;cursor:pointer}
+.public-theme a.autolink-preview[hidden]{display:none}
+.autolink-preview-title,.autolink-preview-summary,.autolink-preview-action{display:block}
+.autolink-preview-action{font-family:var(--cms-heading-font,system-ui,sans-serif);font-size:.83rem;font-weight:600;line-height:1.3;color:var(--cms-link-color,#246765);margin-top:12px}
+.public-theme a.autolink-preview:hover,.public-theme a.autolink-preview:focus-visible{border-color:var(--cms-link-color,#246765)}
+.autolink-preview:hover .autolink-preview-title,.autolink-preview:hover .autolink-preview-action{text-decoration:underline}
+.autolink-preview-summary:empty{display:none}
