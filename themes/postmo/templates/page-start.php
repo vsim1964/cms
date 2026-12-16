@@ -28,8 +28,8 @@ $GLOBALS['cms_page_layout']['regions']=$regions;
 <a class="brand postmo-brand" href="<?= e(url()) ?>" aria-label="<?= e($state['site_name']) ?>"><?php if($state['logo']!==''): ?><img class="site-logo" src="<?= e(url('logo.php')) ?>" alt="<?= e($state['site_name']) ?>"><?php else: ?><?= e($state['site_name']) ?><?php endif; ?></a>
 <div class="postmo-nav">
 <?php if(!empty($regions['navigation'])): ?><?= $regions['navigation'] ?>
-<?php else: ?><nav aria-label="Основное меню"><a href="<?= e(url()) ?>">Энциклопедия постмодерна</a><?php
-$labels=['concept'=>'Понятия','school_of_thought'=>'Направления','person'=>'Персоналии','work'=>'Произведения','problem_article'=>'Проблемные статьи'];
+<?php else: ?><nav aria-label="Основное меню"><a href="<?= e(url()) ?>"<?= $isCatalog&&!$typeFilter?' aria-current="page"':'' ?>>Энциклопедия постмодерна</a><?php
+$labels=postmo_sections();
 $byName=array_column($navTypes,null,'machine_name');foreach($labels as $key=>$label):if(!isset($byName[$key])){continue;} ?><a href="<?= e(postmo_catalog_url('',(int)$byName[$key]['id'])) ?>"<?= $typeFilter===(int)$byName[$key]['id']?' aria-current="page"':'' ?>><?= e($label) ?></a><?php endforeach; ?></nav><?php endif; ?>
 <a class="postmo-login" href="<?= e(url('admin/')) ?>">Вход</a>
 </div></div></header>

@@ -17,12 +17,20 @@ function postmo_letters(): array
 {
     return array_merge(preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',-1,PREG_SPLIT_NO_EMPTY),['latin','other']);
 }
+function postmo_sections(): array
+{
+    return ['concept'=>'Понятия','school_of_thought'=>'Направления','person'=>'Персоналии','work'=>'Произведения','problem_article'=>'Проблемные статьи'];
+}
+function postmo_encyclopedia_types(): array
+{
+    return ['concept','school_of_thought','person','work'];
+}
 function postmo_catalog_filters(): array
 {
     $letter=is_string($_GET['letter']??null)?$_GET['letter']:'';
     if(!in_array($letter,postmo_letters(),true)){$letter='';}
     $type=material_id($_GET['type']??'');
-    if($type&&!content_type($type)){$type=0;}
+    if($type){$row=content_type($type);if(!$row||!isset(postmo_sections()[$row['machine_name']])){$type=0;}}
     return [$letter,$type];
 }
 function postmo_catalog_url(string $letter='',int $type=0,int $page=1): string
@@ -37,12 +45,13 @@ function postmo_catalog_rows(string $letter,int $type,int $page): array
 {
     $conditions=["m.status='published'"];$args=[];
     if($type){$conditions[]='mt.type_id=?';$args[]=$type;}
+    else{$names=postmo_encyclopedia_types();$conditions[]='ct.machine_name IN ('.implode(',',array_fill(0,count($names),'?')).')';$args=array_merge($args,$names);}
     $initial='UPPER(LEFT(LTRIM(m.title),1))';
     if($letter==='latin'){$conditions[]="$initial REGEXP '^[A-Z]$'";}
     elseif($letter==='other'){$conditions[]="$initial NOT REGEXP '^[А-ЯЁA-Z]$'";}
     elseif($letter!==''){$conditions[]="BINARY $initial=BINARY ?";$args[]=$letter;}
     $offset=(max(1,min(100000,$page))-1)*100;
-    $q=database()->prepare('SELECT m.id,m.title FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id WHERE '.implode(' AND ',$conditions).' ORDER BY m.title,m.id LIMIT 101 OFFSET '.$offset);
+    $q=database()->prepare('SELECT m.id,m.title FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types ct ON ct.id=mt.type_id WHERE '.implode(' AND ',$conditions).' ORDER BY m.title,m.id LIMIT 101 OFFSET '.$offset);
     $q->execute($args);return $q->fetchAll();
 }
 function postmo_popular_tags(): array
