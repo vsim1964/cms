@@ -30,7 +30,7 @@ $hasSidebar=$sidebarImage!==null||$info||$terms||!empty($articleRegions['materia
 </div>
 <?php if($links||$related||$relatedPage>1||!empty($articleRegions['material_related'])): ?>
 <div class="material-region-related">
-<?php if($links): ?><section class="material-outgoing"><h2>См. также</h2><?php render_public_fields($links); ?></section><?php endif; ?>
+<?php if($links): ?><section class="material-outgoing"><h2>Связи и дополнительные материалы</h2><?php render_material_link_fields($links); ?></section><?php endif; ?>
 <?php render_reverse_references($related,(int)$row['id'],$relatedPage); ?>
 <?= $articleRegions['material_related']??'' ?>
 </div><?php endif; ?>

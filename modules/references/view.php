@@ -23,10 +23,27 @@ function render_reference_links(array $rows): void
     foreach($rows as $i=>$row){if($i){echo ', ';}?><a href="<?= e(url('material.php?id='.$row['id'])) ?>"><?= e($row['title']) ?></a><?php }
 }
 
+// Render each relationship field as a natural paragraph rather than a definition grid.
+function render_material_link_fields(array $fields): void
+{
+    foreach($fields as $field){
+        ?><p class="material-link-line"><strong><?= e(rtrim($field['label'],": \t\r\n")) ?>:</strong> <?php
+        if($field['field_type']==='entity_reference'){render_reference_links($field['links']);}
+        else{echo e($field['field_value']);}
+        ?></p><?php
+    }
+}
+
 function render_reverse_references(array $rows,int $id,int $page): void
 {
     if(!$rows&&$page===1){return;}
-    ?><section class="taxonomy-links"><h2>Связанные материалы</h2><p class="muted">Опубликованные материалы, которые ссылаются на этот материал.</p>
-    <?php $last=null;foreach(array_slice($rows,0,50) as $row): $key=$row['field_id'];if($key!==$last): if($last!==null){echo '</ul>';}?><h3><?= e($row['type_label'].' — '.$row['field_label']) ?></h3><ul><?php $last=$key;endif; ?><li><a href="<?= e(url('material.php?id='.$row['id'])) ?>"><?= e($row['title']) ?></a></li><?php endforeach;if($last!==null){echo '</ul>';} ?>
+    $groups=[];
+    foreach(array_slice($rows,0,50) as $row){
+        $key=(int)$row['field_id'];
+        if(!isset($groups[$key])){$groups[$key]=['label'=>$row['type_label'].' — '.$row['field_label'],'rows'=>[]];}
+        $groups[$key]['rows'][]=$row;
+    }
+    ?><section class="material-incoming"><h2>Связанные материалы</h2><p class="muted">Опубликованные материалы, которые ссылаются на этот материал.</p>
+    <?php foreach($groups as $group): ?><p class="material-link-line"><strong><?= e(rtrim($group['label'],": \t\r\n")) ?>:</strong> <?php render_reference_links($group['rows']); ?></p><?php endforeach; ?>
     <div class="pagination"><?php if($page>1): ?><a href="<?= e(url('material.php?id='.$id.'&related_page='.($page-1))) ?>">Назад</a><?php endif; ?><?php if(count($rows)>50&&$page<100000): ?><a href="<?= e(url('material.php?id='.$id.'&related_page='.($page+1))) ?>">Далее</a><?php endif; ?></div></section><?php
 }

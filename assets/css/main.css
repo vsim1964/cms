@@ -188,7 +188,12 @@ pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
 .material-region-sidebar .taxonomy-links h2{font-size:1.05rem}
 .material-region-sidebar .term-row{margin:6px 0}
 .material-region-related{border-top:1px solid #dce2e8;margin-top:28px;padding-top:20px}
-.material-outgoing .custom-values{border-top:0;margin:0}
+.material-region-related .material-link-line{display:block;margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere;white-space:normal}
+.material-region-related .material-link-line:last-child{margin-bottom:0}
+.material-region-related .material-link-line strong{font-weight:600}
+.material-region-related .material-incoming{margin-top:20px}
+.material-region-related .material-incoming:first-child{margin-top:0}
+.material-region-related .material-outgoing h2,.material-region-related .material-incoming h2{margin-top:0;margin-bottom:12px}
 .public-theme .material-region-sidebar,.public-theme .material-region-related{border-color:color-mix(in srgb,var(--cms-text) 18%,var(--cms-surface))}
 @container (max-width:640px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}
