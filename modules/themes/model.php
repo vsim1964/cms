@@ -89,7 +89,7 @@ function theme_setting_set(PDO $pdo,string $key,string $value): void
     $pdo->prepare('INSERT INTO cms_settings(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)')->execute([$key,$value]);
 }
 
-function theme_save(string $key,array $data,string $siteName,string $logo,bool $activate): void
+function theme_save(string $key,array $data,string $siteName,string $logo,bool $activate,array $extras=[]): void
 {
     if(!isset(theme_registry()[$key])||!valid_label($siteName)){throw new InvalidArgumentException('Проверьте тему и название сайта (до 160 символов).');}
     $data=theme_normalize($data);
@@ -98,6 +98,9 @@ function theme_save(string $key,array $data,string $siteName,string $logo,bool $
         $pdo->prepare('INSERT INTO cms_theme_settings(theme_key,config_json) VALUES(?,?) ON DUPLICATE KEY UPDATE config_json=VALUES(config_json)')->execute([$key,json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
         theme_setting_set($pdo,'site_name',$siteName);
         theme_setting_set($pdo,'site_logo',$logo);
+        if($key==='postmo'){
+            foreach(['postmo_intro','postmo_cover'] as $name){if(isset($extras[$name])){theme_setting_set($pdo,$name,$extras[$name]);}}
+        }
         if($activate){theme_setting_set($pdo,'active_theme',$key);}
         $pdo->commit();
     }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
@@ -116,7 +119,7 @@ function theme_css(array $config): string
 // Only named template slots are allowed; local PHP templates are trusted.
 function theme_template(string $slot): string
 {
-    if(!in_array($slot,['page-start','page-end','material','block','view-results'],true)){throw new InvalidArgumentException('Неизвестный шаблон.');}
+    if(!in_array($slot,['page-start','page-end','material','block','view-results','home'],true)){throw new InvalidArgumentException('Неизвестный шаблон.');}
     $key=$GLOBALS['cms_render_theme']??'';
     if(isset(theme_registry()[$key])){
         $file=CMS_ROOT.'/themes/'.$key.'/templates/'.$slot.'.php';

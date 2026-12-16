@@ -1,0 +1,18 @@
+{
+  "label": "Postmo",
+  "description": "Энциклопедическая тема: светлая шапка с логотипом, алфавитный указатель, компактный каталог, обложка и поиск.",
+  "defaults": {
+    "background": "#f5f6f7",
+    "surface": "#ffffff",
+    "text": "#25313b",
+    "accent": "#175fa8",
+    "header": "#f5f6f7",
+    "header_text": "#263746",
+    "font": "sans",
+    "heading_font": "sans",
+    "font_size": 16,
+    "site_width": 1210,
+    "sidebar_width": 360,
+    "radius": 4
+  }
+}

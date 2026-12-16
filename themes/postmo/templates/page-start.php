@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../helpers.php';
+$isCatalog=($context['scope']??'')==='home'&&!empty($context['home_listing']);
+$letter='';$typeFilter=0;$navTypes=[];
+try{
+    $navTypes=content_types();
+    if($isCatalog){[$letter,$typeFilter]=postmo_catalog_filters();$regions['right']=postmo_home_sidebar(site_settings()).($regions['right']??'');}
+}catch(Throwable $error){error_log('Postmo layout: '.get_class($error));}
+$columns=(!empty($regions['left'])?' has-left':'').(!empty($regions['right'])?' has-right':'');
+$GLOBALS['cms_page_layout']['regions']=$regions;
+?><!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($title) ?> — <?= e($state['site_name']) ?></title>
+<link rel="stylesheet" href="<?= e(url('assets/css/main.css?v='.CMS_VERSION)) ?>">
+<link rel="stylesheet" href="<?= e(url('themes/base/style.css?v='.CMS_VERSION)) ?>">
+<link rel="stylesheet" href="<?= e(url('themes/postmo/style.css?v='.CMS_VERSION)) ?>">
+<link rel="stylesheet" href="<?= e(url('theme-css.php')) ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/rich-editor.css?v='.CMS_VERSION)) ?>">
+</head><body class="public-theme theme-postmo<?= $isCatalog?' postmo-home':'' ?>">
+<header class="topbar postmo-header"><div class="wrap postmo-header-inner">
+<a class="brand postmo-brand" href="<?= e(url()) ?>" aria-label="<?= e($state['site_name']) ?>"><?php if($state['logo']!==''): ?><img class="site-logo" src="<?= e(url('logo.php')) ?>" alt="<?= e($state['site_name']) ?>"><?php else: ?><?= e($state['site_name']) ?><?php endif; ?></a>
+<div class="postmo-nav">
+<?php if(!empty($regions['navigation'])): ?><?= $regions['navigation'] ?>
+<?php else: ?><nav aria-label="Основное меню"><a href="<?= e(url()) ?>">Энциклопедия постмодерна</a><?php
+$labels=['concept'=>'Понятия','school_of_thought'=>'Направления','person'=>'Персоналии','work'=>'Произведения','problem_article'=>'Проблемные статьи'];
+$byName=array_column($navTypes,null,'machine_name');foreach($labels as $key=>$label):if(!isset($byName[$key])){continue;} ?><a href="<?= e(postmo_catalog_url('',(int)$byName[$key]['id'])) ?>"<?= $typeFilter===(int)$byName[$key]['id']?' aria-current="page"':'' ?>><?= e($label) ?></a><?php endforeach; ?></nav><?php endif; ?>
+<a class="postmo-login" href="<?= e(url('admin/')) ?>">Вход</a>
+</div></div></header>
+<?php if(!empty($regions['header'])): ?><div class="wrap region-header"><?= $regions['header'] ?></div><?php endif; ?>
+<div class="postmo-alphabet-bar"><nav class="wrap postmo-alphabet" aria-label="Алфавитный указатель">
+<a href="<?= e(postmo_catalog_url('',$typeFilter)) ?>"<?= $isCatalog&&$letter===''?' aria-current="page"':'' ?>>Все</a>
+<?php foreach(postmo_letters() as $item): ?><a href="<?= e(postmo_catalog_url($item,$typeFilter)) ?>"<?= $isCatalog&&$letter===$item?' aria-current="page"':'' ?>><?= e($item==='latin'?'A–Z':($item==='other'?'#':$item)) ?></a><?php endforeach; ?>
+</nav></div>
+<?php if($columns): ?><div class="wrap site-layout<?= e($columns) ?>"><?php if(!empty($regions['left'])): ?><aside class="region-left" aria-label="Левая колонка"><?= $regions['left'] ?></aside><?php endif; ?><main class="site-main"><?php else: ?><main class="wrap"><?php endif; ?>
+<?= $regions['content']??'' ?>

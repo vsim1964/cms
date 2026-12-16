@@ -3,7 +3,9 @@ declare(strict_types=1);
 require __DIR__.'/core/bootstrap.php';
 require_installation();
 try{
-    $name=theme_public_state()['logo'];
+    $slot=$_GET['slot']??'logo';
+    if(!in_array($slot,['logo','postmo_cover'],true)){http_response_code(404);exit;}
+    $name=$slot==='postmo_cover'?(site_settings()['postmo_cover']??''):theme_public_state()['logo'];
     $path=image_path($name);
     if(!$path||!is_file($path)||!is_readable($path)){http_response_code(404);exit;}
     $types=['jpg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp','gif'=>'image/gif'];

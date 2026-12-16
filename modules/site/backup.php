@@ -13,7 +13,7 @@ function backup_asset_names(array $tables): array
     $names=[];
     foreach($tables['cms_materials'] as $row){if(!empty($row['image_name'])){$names[]=$row['image_name'];}}
     foreach($tables['cms_material_sidebar']??[] as $row){if(!empty($row['image_name'])){$names[]=$row['image_name'];}}
-    foreach($tables['cms_settings'] as $row){if($row['name']==='site_logo'&&$row['value']!==''){$names[]=$row['value'];}}
+    foreach($tables['cms_settings'] as $row){if(in_array($row['name'],['site_logo','postmo_cover'],true)&&$row['value']!==''){$names[]=$row['value'];}}
     foreach($names as $name){if(!is_string($name)||!image_path($name)){throw new InvalidArgumentException('В данных найдено недопустимое имя изображения.');}}
     return array_values(array_unique($names));
 }
