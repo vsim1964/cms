@@ -19,7 +19,11 @@
 .public-theme td,.public-theme th,.public-theme .custom-values,.public-theme .taxonomy-links{border-color:color-mix(in srgb,var(--cms-text) 18%,var(--cms-surface))}
 .public-theme input,.public-theme select,.public-theme textarea{background:var(--cms-surface);color:var(--cms-text);border-color:color-mix(in srgb,var(--cms-text) 45%,var(--cms-surface))}
 .public-theme button,.public-theme .button{background:var(--cms-header);color:var(--cms-header-text)}
-.public-theme a:focus-visible,.public-theme button:focus-visible,.public-theme input:focus-visible,.public-theme select:focus-visible{outline:2px solid var(--cms-accent);outline-offset:3px}
+.public-theme a:focus-visible,.public-theme button:focus-visible{outline:2px solid var(--cms-accent);outline-offset:3px}
+.public-theme input:focus,.public-theme textarea:focus,.public-theme select:focus{outline:none;border-color:color-mix(in srgb,var(--cms-text) 75%,var(--cms-surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cms-text) 75%,var(--cms-surface))}
+.public-theme input[type=checkbox]:focus,.public-theme input[type=radio]:focus{box-shadow:none}
+.public-theme input[type=checkbox]:focus-visible,.public-theme input[type=radio]:focus-visible{outline:1px solid var(--cms-text);outline-offset:2px}
+@media(forced-colors:active){.public-theme input:focus,.public-theme textarea:focus,.public-theme select:focus{outline:1px solid Highlight;outline-offset:1px}}
 @media(min-width:821px){
 .public-theme .site-layout.has-left{grid-template-columns:minmax(160px,var(--cms-sidebar-width)) minmax(0,1fr)}
 .public-theme .site-layout.has-right{grid-template-columns:minmax(0,1fr) minmax(160px,var(--cms-sidebar-width))}

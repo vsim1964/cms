@@ -20,7 +20,7 @@ a{color:#175fa8;text-decoration:none}
 .narrow{max-width:680px;margin-inline:auto}
 label{display:block;font-weight:600;margin:12px 0 5px}
 input{display:block;width:100%;padding:10px 12px;border:1px solid #acbac8;border-radius:6px;font:inherit;color:inherit;background:white}
-input:focus{outline:2px solid #175fa8;outline-offset:1px}
+input:focus{outline:none;border-color:#65727e;box-shadow:inset 0 0 0 1px #65727e}
 button,.button{display:inline-block;background:#175fa8;color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 button:hover,.button:hover{background:#134c85}
 form>button{margin-top:18px}
@@ -40,7 +40,7 @@ dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}
 
 textarea,select{display:block;width:100%;padding:10px 12px;border:1px solid #acbac8;border-radius:6px;font:inherit;color:inherit;background:white}
 textarea{resize:vertical;min-height:160px}
-textarea:focus,select:focus{outline:2px solid #175fa8;outline-offset:1px}
+textarea:focus,select:focus{outline:none;border-color:#65727e;box-shadow:inset 0 0 0 1px #65727e}
 input[type=checkbox]{display:inline-block;width:auto;margin:0 6px 0 0}
 .checkbox-label{display:flex;align-items:center;font-weight:400}
 .form-actions,.pagination,.filterbar{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:18px}
@@ -207,3 +207,8 @@ pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* Ordinary links are blue without underlining; keyboard focus remains visible. */
 a:focus-visible{outline:2px solid #175fa8;outline-offset:3px}
+
+/* Native selection controls retain a clear keyboard indicator without a blue halo. */
+input[type=checkbox]:focus,input[type=radio]:focus{box-shadow:none}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:1px solid #65727e;outline-offset:2px}
+@media(forced-colors:active){input:focus,textarea:focus,select:focus{outline:1px solid Highlight;outline-offset:1px}}

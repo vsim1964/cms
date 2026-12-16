@@ -49,15 +49,20 @@ function postmo_popular_tags(): array
 {
     return database()->query("SELECT t.id,t.label,COUNT(*) AS total FROM cms_terms t JOIN cms_vocabularies v ON v.id=t.vocabulary_id JOIN cms_material_terms mt ON mt.term_id=t.id JOIN cms_materials m ON m.id=mt.material_id WHERE v.machine_name='postmo_tags' AND m.status='published' GROUP BY t.id,t.label ORDER BY total DESC,t.label,t.id LIMIT 40")->fetchAll();
 }
+function postmo_search_block(): string
+{
+    ob_start(); ?>
+    <section class="site-block postmo-search"><form method="get" action="<?= e(url('search.php')) ?>" role="search">
+    <input name="q" type="search" maxlength="200" required aria-label="Поиск по сайту" placeholder="Поиск по сайту…"><button type="submit" aria-label="Найти"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+    </form></section>
+    <?php return (string)ob_get_clean();
+}
 function postmo_home_sidebar(array $settings): string
 {
     ob_start();
     if(!empty($settings['postmo_cover'])): ?>
     <section class="site-block postmo-cover"><img src="<?= e(url('logo.php?slot=postmo_cover')) ?>" alt="Обложка сайта"></section>
     <?php endif; ?>
-    <section class="site-block postmo-search"><form method="get" action="<?= e(url('search.php')) ?>" role="search">
-    <input name="q" type="search" maxlength="200" required aria-label="Поиск по сайту" placeholder="Поиск по сайту…"><button type="submit" aria-label="Найти"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
-    </form></section>
     <?php try{$tags=postmo_popular_tags();}catch(Throwable $e){$tags=[];error_log('Postmo tags: '.get_class($e));}
     if($tags): ?><section class="site-block postmo-tags"><h2 class="block-title">Теги</h2><div class="postmo-tag-list">
     <?php foreach($tags as $tag): ?><a href="<?= e(url('term.php?id='.$tag['id'])) ?>"><?= e($tag['label']) ?> <span><?= e($tag['total']) ?></span></a><?php endforeach; ?>

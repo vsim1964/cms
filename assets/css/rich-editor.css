@@ -5,7 +5,7 @@
 .rich-toolbar button:hover,.rich-toolbar button[aria-pressed=true]{background:#d9e8f9;color:#12395f}
 .rich-toolbar [data-command=bold]{font-weight:bold}.rich-toolbar [data-command=italic]{font-style:italic}.rich-toolbar [data-command=underline]{text-decoration:underline}
 .rich-surface{min-height:420px;padding:18px 24px;outline:none;resize:vertical;overflow:auto}
-.rich-surface:focus{box-shadow:inset 0 0 0 2px #175fa8}
+.rich-surface:focus{box-shadow:inset 0 0 0 1px #65727e}
 .rich-status{padding:8px 12px;margin:0;border-top:1px solid #acbac8;font-size:13px}
 .rich-editor.rich-expanded{position:fixed;inset:8px;z-index:1000;display:flex;flex-direction:column;overflow:auto}
 .rich-editor.rich-expanded .rich-surface{flex:1;resize:none}

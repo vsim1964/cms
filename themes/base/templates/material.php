@@ -8,7 +8,7 @@ foreach($fields as $field){
     if($field['field_type']==='entity_reference'||($field['machine_name']??'')==='see_also'){$links[]=$field;}
     else{$info[]=$field;}
 }
-$hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sidebar']);
+$hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sidebar'])||!empty($articleRegions['material_search']);
 ?><p><a href="<?= e(url()) ?>">Все материалы</a></p>
 <article class="panel article material-article">
 <header class="material-region-header"><h1><?= e($row['title']) ?></h1>
@@ -23,7 +23,8 @@ $hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sideba
 <?php render_article_body($row); ?>
 <?= $articleRegions['material_body']??'' ?>
 </div>
-<?php if($hasSidebar): ?><aside class="material-region-sidebar" aria-label="Сведения о материале">
+<?php if($hasSidebar): ?><aside class="material-region-sidebar" aria-label="Поиск и сведения о материале">
+<?= $articleRegions['material_search']??'' ?>
 <?php if($sidebarImage!==null): ?><div class="material-sidebar-image"><img class="article-image" src="<?= e(url('image.php?id='.$row['id'].'&slot=sidebar')) ?>" alt="<?= e($row['title']) ?>"></div><?php endif; ?>
 <?php render_public_fields($info); ?>
 <?= $articleRegions['material_sidebar']??'' ?>
