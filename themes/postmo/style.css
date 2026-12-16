@@ -287,3 +287,7 @@ html.postmo-map-open{overflow:hidden}
 .theme-postmo .material-region-sidebar .custom-values dd.field-paragraphs p:last-child,
 .theme-postmo .material-region-sidebar .external-source-list li:last-child{margin-bottom:0}
 .theme-postmo .material-region-sidebar .external-source-list{padding:0;margin:0;list-style:none}
+
+/* Reserved navigation item: no destination until the books section is defined. */
+.theme-postmo .postmo-nav .postmo-nav-pending{display:inline-block;padding:6px 9px;border-radius:8px;color:var(--postmo-muted);cursor:default}
+@media(max-width:520px){.theme-postmo .postmo-nav .postmo-nav-pending{font-size:.81rem;padding:6px 7px}}

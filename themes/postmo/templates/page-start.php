@@ -39,9 +39,10 @@ $GLOBALS['cms_page_layout']['regions']=$regions;
 </div></div>
 <div class="postmo-nav">
 <?php if(!empty($regions['navigation'])): ?><?= $regions['navigation'] ?>
-<?php else: ?><nav aria-label="Основное меню"><a href="<?= e(url()) ?>"<?= $isCatalog&&!$typeFilter?' aria-current="page"':'' ?>>Энциклопедия постмодерна</a><?php
+<?php else: ?><nav aria-label="Основное меню"><?php
 $labels=postmo_sections();
-$byName=array_column($navTypes,null,'machine_name');foreach($labels as $key=>$label):if(!isset($byName[$key])){continue;} ?><a href="<?= e(postmo_catalog_url('',(int)$byName[$key]['id'])) ?>"<?= $typeFilter===(int)$byName[$key]['id']?' aria-current="page"':'' ?>><?= e($label) ?></a><?php endforeach; ?></nav><?php endif; ?>
+$byName=array_column($navTypes,null,'machine_name');foreach($labels as $key=>$label):if(!isset($byName[$key])){continue;} ?><a href="<?= e(postmo_catalog_url('',(int)$byName[$key]['id'])) ?>"<?= $typeFilter===(int)$byName[$key]['id']?' aria-current="page"':'' ?>><?= e($label) ?></a><?php endforeach; ?>
+<span class="postmo-nav-pending" aria-disabled="true" title="Раздел готовится">Книги Владимира Симиненко</span></nav><?php endif; ?>
 </div></div></header>
 <?php require __DIR__.'/site-map.php'; ?>
 <?php if(!empty($regions['header'])): ?><div class="wrap region-header"><?= $regions['header'] ?></div><?php endif; ?>
