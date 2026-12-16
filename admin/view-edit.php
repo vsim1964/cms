@@ -63,7 +63,7 @@ page_start($id?'Редактирование представления':'Нов
 <section class="panel"><h2>2. Источник материалов</h2><p>Только опубликованные материалы. Если ни один тип не выбран, выводятся все типы.</p>
 <?php foreach($types as $type): ?><label class="checkbox-label"><input type="checkbox" name="config[types][]" value="<?= e($type['id']) ?>" <?= in_array((string)$type['id'],$selectedTypes,true)?'checked':'' ?>> <?= e($type['label']) ?></label><?php endforeach; ?></section>
 <section class="panel"><h2>3. Поля и порядок вывода</h2><p>Отметьте поля. Меньшее число в столбце «Порядок» — раньше. Скрытые поля недоступны.</p>
-<div class="table-wrap"><table><thead><tr><th>Выводить</th><th>Поле</th><th>Порядок</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th><input type="checkbox" data-check-table aria-label="Выбрать все поля"> Выводить</th><th>Поле</th><th>Порядок</th></tr></thead><tbody>
 <?php $next=count($cols)*10+10;foreach($catalog as $key=>$field): $pos=array_search($key,$cols,true);$order=$pos!==false?($pos+1)*10:$next;$next=$pos!==false?$next:$next+10; ?>
 <tr><td><input type="checkbox" aria-label="<?= e('Выводить '.$field['label']) ?>" name="config[columns][]" value="<?= e($key) ?>" <?= $pos!==false?'checked':'' ?>></td><td><?= e($field['label']) ?></td><td><input class="view-weight" aria-label="<?= e('Порядок '.$field['label']) ?>" type="number" min="-10000" max="10000" name="config[positions][<?= e($key) ?>]" value="<?= e($order) ?>"></td></tr>
 <?php endforeach; ?></tbody></table></div></section>
@@ -84,4 +84,4 @@ page_start($id?'Редактирование представления':'Нов
 </div></section>
 <input type="hidden" name="form_complete" value="1">
 <div class="form-actions"><button>Сохранить представление</button><?php if($id): ?><a href="<?= e(url('admin/view-preview.php?id='.$id)) ?>">Предпросмотр сохранённых настроек</a><?php endif; ?><a href="<?= e(url('admin/views.php')) ?>">Отмена</a></div>
-</form><script src="<?= e(url('assets/js/views.js')) ?>" defer></script><?php page_end(); ?>
+</form><script src="<?= e(url('assets/js/views.js')) ?>" defer></script><script src="<?= e(url('assets/js/bulk.js?v='.CMS_VERSION)) ?>" defer></script><?php page_end(); ?>
