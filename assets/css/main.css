@@ -213,3 +213,6 @@ a:focus-visible{outline:2px solid #175fa8;outline-offset:3px}
 input[type=checkbox]:focus,input[type=radio]:focus{box-shadow:none}
 input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:1px solid #65727e;outline-offset:2px}
 @media(forced-colors:active){input:focus,textarea:focus,select:focus{outline:1px solid Highlight;outline-offset:1px}}
+
+/* Current status is informational, not a clickable action. */
+.material-page-actions .material-current-status{font-size:14px;font-weight:600;padding:9px 12px;line-height:1.45;cursor:default}

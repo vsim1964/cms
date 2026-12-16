@@ -207,15 +207,16 @@ $statusDraft=['author_id'=>2,'status'=>'draft'];$statusPublished=['author_id'=>2
 $statusAuthor=['id'=>2,'role'=>'member','grants'=>['global'=>['edit_own'],'types'=>[]]];
 $statusEditor=['id'=>2,'role'=>'member','grants'=>['global'=>['edit_own','publish'],'types'=>[]]];
 $statusPublisher=['id'=>2,'role'=>'member','grants'=>['global'=>['publish'],'types'=>[]]];
-check(material_can_change_status($statusAdmin,$statusDraft,1)&&material_can_change_status($statusAdmin,$statusPublished,1),'admin status changes');
-check(!material_can_change_status(null,$statusPublished,1)&&!material_can_change_status($statusAuthor,$statusDraft,1)&&!material_can_change_status($statusPublisher,$statusDraft,1),'status requires edit and publish');
-check(material_can_change_status($statusEditor,$statusDraft,1)&&material_can_change_status($statusEditor,$statusPublished,1),'editor own status');
-check(!material_can_change_status($statusEditor,['author_id'=>3,'status'=>'draft'],1),'cannot publish another author without edit permission');
-check(material_can_change_status($statusAuthor,$statusDraft,1,'review'),'author can submit to review');
 $statusReview=array_replace($statusDraft,['status'=>'review']);
-check(material_can_change_status($statusAuthor,$statusReview,1,'draft')&&!material_can_change_status($statusAuthor,$statusReview,1,'published'),'author can return review but cannot publish');
-check(!material_can_read(null,$statusReview,1)&&material_can_change_status($statusEditor,$statusReview,1,'published'),'review private and editor can publish');
-check(!material_can_change_status($statusAuthor,$statusPublished,1,'review'),'published protection retained');
+check(material_can_change_status($statusAdmin,$statusDraft,1,'review')&&material_can_change_status($statusAdmin,$statusReview,1,'published')&&material_can_change_status($statusAdmin,$statusPublished,1,'review'),'admin adjacent transitions');
+check(!material_can_change_status($statusAdmin,$statusDraft,1,'published')&&!material_can_change_status($statusAdmin,$statusPublished,1,'draft'),'even admin cannot skip review');
+check(!material_can_change_status(null,$statusReview,1,'published')&&!material_can_change_status($statusAuthor,$statusReview,1,'published')&&!material_can_change_status($statusPublisher,$statusReview,1,'published'),'publication requires edit and publish');
+check(material_can_change_status($statusEditor,$statusReview,1,'published')&&!material_can_change_status($statusEditor,['author_id'=>3,'status'=>'review'],1,'published'),'editor own publication');
+check(material_can_change_status($statusAuthor,$statusDraft,1,'review'),'author can submit to review');
+check(material_can_change_status($statusAuthor,$statusReview,1,'draft'),'author can return review');
+check(!material_can_read(null,$statusReview,1)&&!material_can_change_status($statusAuthor,$statusPublished,1,'review'),'review private and published protection retained');
+check(material_has_status_action($statusAuthor,$statusReview,1),'review row selectable for return to draft');
+check(!material_status_transition_allowed('review','review')&&material_status_message('published')==='Материал опубликован','same state not an action; status label');
 check(material_display_path(7,'review')==='admin/material-preview.php?id=7','review destination');
 check(material_display_path(7,'draft')==='admin/material-preview.php?id=7'&&material_display_path(7,'published')==='material.php?id=7','status destination');
 if(class_exists('DOMDocument')){

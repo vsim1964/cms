@@ -23,6 +23,40 @@ function material_statuses(): array
     return ['draft'=>'Черновик','review'=>'Редактура','published'=>'Опубликовано'];
 }
 
+function material_status_message(string $status): string
+{
+    return match($status){
+        'draft'=>'Материал в черновиках',
+        'review'=>'Материал на редактуре',
+        'published'=>'Материал опубликован',
+        default=>'Неизвестный статус',
+    };
+}
+
+// Single transition graph shared by the editor, page actions and bulk operations.
+function material_status_targets(string $status): array
+{
+    return match($status){
+        'draft'=>['review'=>'Отправить на редактуру'],
+        'review'=>['draft'=>'Перевести в черновик','published'=>'Опубликовать'],
+        'published'=>['review'=>'Снять с публикации'],
+        default=>[],
+    };
+}
+
+function material_status_transition_allowed(string $from,string $to): bool
+{
+    return isset(material_status_targets($from)[$to]);
+}
+
+function material_has_status_action(?array $user,array $row,int $typeId): bool
+{
+    foreach(material_status_targets($row['status']) as $target=>$label){
+        if(material_can_change_status($user,$row,$typeId,$target)){return true;}
+    }
+    return false;
+}
+
 function validate_material(array $data): array
 {
     $errors = [];
@@ -108,7 +142,7 @@ function delete_managed_material(int $id): ?string
 
 function material_can_change_status(?array $user,array $row,int $typeId,string $target='published'): bool
 {
-    return isset(material_statuses()[$target])&&$typeId>0&&material_permission($user,'edit',$row,$typeId)
+    return material_status_transition_allowed($row['status'],$target)&&$typeId>0&&material_permission($user,'edit',$row,$typeId)
         &&($target!=='published'||has_permission($user,'publish',$typeId));
 }
 
@@ -133,6 +167,7 @@ function material_change_status(int $id,string $target): void
         $q->execute([$id]);if((int)$q->fetchColumn()!==$typeId){throw new OutOfBoundsException('Материал не найден.');}
         $q=$pdo->prepare('SELECT * FROM cms_materials WHERE id=? FOR UPDATE');$q->execute([$id]);$row=$q->fetch();
         if(!$row){throw new OutOfBoundsException('Материал не найден.');}
+        if(!material_status_transition_allowed($row['status'],$target)){throw new InvalidArgumentException('Недопустимый переход: публикация возможна только после редактуры.');}
         if(!material_can_change_status(current_user(),$row,$typeId,$target)){throw new DomainException('Нет разрешения на смену статуса.');}
         if($row['status']!==$target){
             if($target==='published'){
