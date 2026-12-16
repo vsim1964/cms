@@ -147,3 +147,13 @@ pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
 .material-page-actions .material-status-form{margin:0}
 .actions .material-status-form{display:inline-block;margin:3px 8px 3px 0}
 .actions .material-status-form button{font-size:.85em;padding:6px 10px}
+
+/* Content type descriptions must not squeeze names or actions. */
+.content-types-table{table-layout:fixed;min-width:800px}
+.content-types-table th:nth-child(1){width:20%}
+.content-types-table th:nth-child(2){width:24%}
+.content-types-table th:nth-child(3){width:36%}
+.content-types-table th:nth-child(4){width:20%}
+.content-types-table th,.content-types-table td{box-sizing:border-box;word-break:normal;overflow-wrap:anywhere}
+.content-types-table td:nth-child(2) code{white-space:normal;overflow-wrap:anywhere}
+.content-types-table .actions{min-width:0}

@@ -12,7 +12,7 @@ page_start('Типы материалов',true);
 <div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a> / Структура</p><h1>Типы материалов</h1></div><a class="button" href="<?= e(url('admin/type-edit.php')) ?>">Создать тип</a></div>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Тип сохранён.</p><?php endif; ?>
 <?php if(isset($_GET['deleted'])): ?><p class="notice">Тип удалён.</p><?php endif; ?>
-<section class="panel"><div class="table-wrap"><table><thead><tr><th>Название</th><th>Системное имя</th><th>Описание</th><th>Действия</th></tr></thead><tbody>
+<section class="panel"><div class="table-wrap"><table class="content-types-table"><thead><tr><th>Название</th><th>Системное имя</th><th>Описание</th><th>Действия</th></tr></thead><tbody>
 <?php foreach($types as $type): ?>
 <tr><td><?= e($type['label']) ?></td><td><code><?= e($type['machine_name']) ?></code></td><td><?= e($type['description']) ?></td><td class="actions"><a href="<?= e(url('admin/type-fields.php?id='.$type['id'])) ?>">Поля</a><a href="<?= e(url('admin/type-taxonomy.php?id='.$type['id'])) ?>">Словари</a><a href="<?= e(url('admin/type-edit.php?id='.$type['id'])) ?>">Изменить</a><?php if($type['machine_name']!=='material'): ?><a href="<?= e(url('admin/type-delete.php?id='.$type['id'])) ?>">Удалить</a><?php endif; ?></td></tr>
 <?php endforeach; ?></tbody></table></div></section>
