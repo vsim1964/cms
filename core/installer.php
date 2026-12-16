@@ -75,7 +75,9 @@ function install_cms(array $db, string $site, string $username, string $password
         if($tenth===false){throw new RuntimeException('Не найдена схема навигации.');}
         $eleventh=file_get_contents(CMS_ROOT.'/database/migrations/011_rich_editor.sql');
         if($eleventh===false){throw new RuntimeException('Не найдена схема редактора.');}
-        $sql .= "\n" . $second . "\n" . $third . "\n" . $fourth . "\n" . $fifth . "\n" . $sixth . "\n" . $seventh . "\n" . $eighth . "\n" . $ninth . "\n" . $tenth . "\n" . $eleventh;
+        $thirteenth=file_get_contents(CMS_ROOT.'/database/migrations/013_material_keys.sql');
+        if($thirteenth===false){throw new RuntimeException('Не найдена схема ключей материалов.');}
+        $sql .= "\n" . $second . "\n" . $third . "\n" . $fourth . "\n" . $fifth . "\n" . $sixth . "\n" . $seventh . "\n" . $eighth . "\n" . $ninth . "\n" . $tenth . "\n" . $eleventh . "\n" . $thirteenth;
         foreach (explode(';', $sql) as $statement) {
             $statement = trim($statement);
             if ($statement === '') {
@@ -92,7 +94,7 @@ function install_cms(array $db, string $site, string $username, string $password
         $pdo->prepare('INSERT INTO cms_users (username, password_hash, role) VALUES (?, ?, ?)')->execute([$username, password_hash($password, PASSWORD_DEFAULT), 'administrator']);
         seed_content_types($pdo);
         seed_roles($pdo);
-        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9), (10), (11), (12)');
+        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9), (10), (11), (12), (13)');
         $pdo->commit();
 
         $data = "<?php\ndeclare(strict_types=1);\nreturn " . var_export(['database' => $db], true) . ";\n";

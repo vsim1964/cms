@@ -91,6 +91,11 @@ function update_schema(PDO $pdo): void
                 $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(12)');
                 $pdo->commit();
             }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+            $version=12;
+        }
+        if($version===12){
+            apply_sql_file($pdo,'013_material_keys.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(13)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');
