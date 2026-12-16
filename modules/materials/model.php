@@ -237,3 +237,12 @@ function managed_catalog(array $user,array $types,array $terms,array $statuses,i
     }
     return ['rows'=>$rows,'terms'=>$byMaterial,'total'=>$total,'page'=>$page,'pages'=>$pages,'offset'=>$offset];
 }
+
+// Build a local catalogue URL from whitelisted filter values, never from an arbitrary redirect URL.
+function material_catalog_return_path(string $query): string
+{
+    $raw=[];parse_str($query,$raw);
+    $size=is_string($raw['size']??null)&&in_array($raw['size'],['100','250','all'],true)?$raw['size']:'100';
+    $params=['type'=>managed_filter_ids($raw['type']??[]),'term'=>managed_filter_ids($raw['term']??[]),'status'=>managed_filter_statuses($raw['status']??[]),'size'=>$size,'page'=>max(1,material_id($raw['page']??'1'))];
+    return 'admin/materials.php?'.http_build_query($params);
+}

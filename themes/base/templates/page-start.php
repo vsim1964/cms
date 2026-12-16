@@ -12,7 +12,7 @@ declare(strict_types=1);
 <link rel="stylesheet" href="<?= e(url('theme-css.php')) ?>"><?php endif; ?>
 <link rel="stylesheet" href="<?= e(url('assets/css/rich-editor.css?v='.CMS_VERSION)) ?>">
 </head>
-<body class="<?= $themed?'public-theme theme-'.e($state['key']):($admin?'admin-theme':'') ?>">
+<body class="<?= $themed?'public-theme theme-'.e($state['key']):($admin?'admin-theme'.(($context['scope']??'')==='material_catalog'?' admin-material-catalog':''):'') ?>">
 <header class="topbar"><div class="wrap topbar-inner">
 <a class="brand" href="<?= e(url()) ?>"><?php if($themed&&$state['logo']!==''): ?><img class="site-logo" src="<?= e(url('logo.php')) ?>" alt=""><?php endif; ?><?= e($state['site_name']) ?><?php if(!$themed): ?> <span><?= e(CMS_DISPLAY_VERSION) ?></span><?php endif; ?></a>
 <nav><a href="<?= e(url()) ?>">Сайт</a><a href="<?= e(url('taxonomy.php')) ?>">Рубрики</a><a href="<?= e(url('views.php')) ?>">Представления</a><a href="<?= e(url('search.php')) ?>">Поиск</a><a href="<?= e(url('admin/')) ?>">Управление</a><?php if($admin&&$navUser): ?>

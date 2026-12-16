@@ -284,3 +284,6 @@ check(managed_filter_ids(['2','2','0','-1','5',[]])===[2,5],'catalog filter IDs'
 check(managed_filter_statuses(['review','draft','bogus','review'])===['draft','review'],'catalog filter statuses');
 [$catalogSql,$catalogParams]=managed_catalog_query(['role'=>'administrator'],[2,3],[5,6],['review','published']);
 check(str_contains($catalogSql,'t.id IN (?,?)')&&str_contains($catalogSql,'m.status IN (?,?)')&&str_contains($catalogSql,'mtf.term_id IN (?,?)')&&$catalogParams===[2,3,'review','published',5,6],'catalog combined filter SQL');
+
+check(material_catalog_return_path('type%5B0%5D=3&status%5B0%5D=review&size=250&page=2')==='admin/materials.php?type%5B0%5D=3&status%5B0%5D=review&size=250&page=2','catalog return preserves filters');
+check(material_catalog_return_path('https://evil.example/?page=1&size=bad')==='admin/materials.php?size=100&page=1','catalog return cannot redirect externally');

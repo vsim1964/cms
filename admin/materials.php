@@ -14,12 +14,15 @@ try{
     $catalog=managed_catalog($user,$selectedTypes,$selectedTerms,$selectedStatuses,max(1,material_id($_GET['page']??'1')),$size);
     $rows=$catalog['rows'];$page=$catalog['page'];
     $params=['type'=>$selectedTypes,'term'=>$selectedTerms,'status'=>$selectedStatuses,'size'=>$size];
+    $returnQuery=http_build_query($params+['page'=>$page]);
+    start_session();$statusNotice=$_SESSION['material_catalog_notice']??null;unset($_SESSION['material_catalog_notice']);
 }catch(Throwable $error){unavailable($error);}
-page_start('Управление материалами',true);
+page_start('Управление материалами',true,['scope'=>'material_catalog']);
 ?>
 <div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a> / Материалы</p><h1>Управление материалами</h1></div>
-<div class="actions"><?php if(any_content_permission($user,'create')): ?><a class="button" href="<?= e(url('admin/material-create.php')) ?>">Создать материал</a><?php endif; ?><?php if(is_superadmin($user)): ?> <a class="button" href="<?= e(url('admin/materials-import.php')) ?>">Импорт JSON</a> <a class="button" href="<?= e(url('admin/materials-export.php')) ?>">Экспорт JSON</a><?php endif; ?></div></div>
+<div class="actions"><?php if(any_content_permission($user,'create')): ?><a href="<?= e(url('admin/material-create.php')) ?>">Создать материал</a><?php endif; ?><?php if(is_superadmin($user)): ?> <a href="<?= e(url('admin/materials-import.php')) ?>">Импорт JSON</a> <a href="<?= e(url('admin/materials-export.php')) ?>">Экспорт JSON</a><?php endif; ?></div></div>
 <?php if(has_permission($user,'manage_types')): ?><p><a href="<?= e(url('admin/types.php')) ?>">Настроить типы и поля</a></p><?php endif; ?>
+<?php if(is_array($statusNotice)): ?><p class="notice<?= !empty($statusNotice['error'])?' error':'' ?>" role="status"><?= e($statusNotice['message']) ?></p><?php endif; ?>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Материал сохранён.</p><?php endif; ?>
 <?php if(isset($_GET['deleted'])): ?><p class="notice">Материал удалён.</p><?php endif; ?>
 <section class="panel managed-catalog">
@@ -46,14 +49,14 @@ page_start('Управление материалами',true);
 <?php $bulkForm=bulk_toolbar('materials',0); ?>
 <div class="table-wrap"><table class="managed-catalog-table"><thead><tr><?php bulk_header($bulkForm); ?><th>№</th><th>Заголовок материала</th><th>Тип материала</th><th>Термины материала</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
 <?php foreach($rows as $index=>$row): $id=(int)$row['id'];$canRead=material_can_read($user,$row,(int)$row['type_id']); ?>
-<tr><?php bulk_checkbox($bulkForm,$id,$row['title'],material_permission($user,'delete',$row,(int)$row['type_id'])||material_has_status_action($user,$row,(int)$row['type_id'])); ?>
+<tr id="material-<?= e($id) ?>"><?php bulk_checkbox($bulkForm,$id,$row['title'],material_permission($user,'delete',$row,(int)$row['type_id'])||material_has_status_action($user,$row,(int)$row['type_id'])); ?>
 <td class="catalog-number"><?= e($catalog['offset']+$index+1) ?></td>
 <td><?php if($canRead): ?><a class="catalog-title" href="<?= e(url(material_display_path($id,$row['status']))) ?>"><?= e($row['title']) ?></a><?php else: ?><?= e($row['title']) ?><?php endif; ?></td>
 <td><?= e($row['type_label']) ?></td>
 <td class="catalog-terms"><?php $groups=[];foreach($catalog['terms'][$id]??[] as $term){$vid=(int)$term['vocabulary_id'];$groups[$vid]['label']=$term['vocabulary_label'];$groups[$vid]['terms'][]=$term;}
 if(!$groups): ?><span class="muted">—</span><?php else: foreach($groups as $group): ?><div><strong><?= e($group['label']) ?>:</strong> <?php foreach($group['terms'] as $j=>$term): ?><?= $j?', ':'' ?><a href="<?= e(url('admin/materials.php?'.http_build_query(array_replace($params,['term'=>[(int)$term['id']]])))) ?>"><?= e($term['label']) ?></a><?php endforeach; ?></div><?php endforeach; endif; ?></td>
 <td><span class="status <?= e($row['status']) ?>"><?= e(material_statuses()[$row['status']]??$row['status']) ?></span></td>
-<td class="actions"><?php render_material_actions($user,$row,(int)$row['type_id'],false); ?><?php if(is_superadmin($user)): ?><a href="<?= e(url('admin/material-key.php?id='.$id)) ?>">Системное имя</a><?php endif; ?><?php if(material_permission($user,'delete',$row,(int)$row['type_id'])): ?><a class="danger-link" href="<?= e(url('admin/material-delete.php?id='.$id)) ?>">Удалить</a><?php endif; ?></td></tr>
+<td class="actions"><?php render_material_actions($user,$row,(int)$row['type_id'],false,$returnQuery); ?><?php if(is_superadmin($user)): ?><a href="<?= e(url('admin/material-key.php?id='.$id)) ?>">Системное имя</a><?php endif; ?><?php if(material_permission($user,'delete',$row,(int)$row['type_id'])): ?><a class="danger-link" href="<?= e(url('admin/material-delete.php?id='.$id)) ?>">Удалить</a><?php endif; ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
 <?php if(count($rows)>5000): ?><p class="muted">За одну массовую операцию можно обработать до 5000 материалов. Уточните фильтры или выберите часть строк.</p><?php endif; ?>
 <?php endif; ?>

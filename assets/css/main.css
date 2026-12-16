@@ -243,3 +243,27 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:1px s
 @media(max-width:550px){.managed-catalog-filters{grid-template-columns:1fr}}
 
 .catalog-filter-options [hidden]{display:none!important}
+
+/* Full-width catalogue; other administration pages retain their usual width. */
+.admin-material-catalog .wrap{max-width:none;width:100%;padding-inline:clamp(12px,2vw,32px)}
+.admin-material-catalog main.wrap{padding-block:24px}
+.admin-material-catalog .managed-catalog{min-width:0;padding:clamp(12px,1.6vw,24px)}
+.admin-material-catalog .managed-catalog-filters{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(100px,.45fr) auto}
+.admin-material-catalog .managed-catalog-table{table-layout:fixed;width:100%;min-width:680px;font-size:14px}
+.admin-material-catalog .managed-catalog-table th,.admin-material-catalog .managed-catalog-table td{padding:10px 8px;overflow-wrap:anywhere}
+.admin-material-catalog .managed-catalog-table th:nth-child(1){width:32px}
+.admin-material-catalog .managed-catalog-table th:nth-child(2){width:46px}
+.admin-material-catalog .managed-catalog-table th:nth-child(3){width:25%}
+.admin-material-catalog .managed-catalog-table th:nth-child(4){width:12%}
+.admin-material-catalog .managed-catalog-table th:nth-child(6){width:13%}
+.admin-material-catalog .managed-catalog-table th:nth-child(7){width:20%}
+.admin-material-catalog .managed-catalog-table .catalog-terms,.admin-material-catalog .managed-catalog-table .actions{min-width:0;max-width:none}
+.admin-material-catalog .managed-catalog-table .status{display:inline;padding:0;background:none;border-radius:0;color:inherit;font:inherit;white-space:normal}
+.admin-material-catalog .managed-catalog-table .actions a,.admin-material-catalog .managed-catalog-table .actions .material-status-form{display:block;margin:0 0 5px}
+.admin-material-catalog .managed-catalog-table .actions .catalog-action-link{display:inline;padding:0;margin:0;background:none;border:0;border-radius:0;color:#175fa8;font:inherit;text-align:left;box-shadow:none;cursor:pointer}
+.admin-material-catalog .managed-catalog-table .actions .catalog-action-link:hover,.admin-material-catalog .managed-catalog-table .actions a:hover{background:none;text-decoration:underline}
+.admin-material-catalog .managed-catalog-table .actions .catalog-action-link:focus-visible{outline:1px solid #65727e;outline-offset:2px}
+.admin-material-catalog .managed-catalog-table .actions .danger-link{color:#a42b35}
+.admin-material-catalog .managed-catalog-table tr:target{background:#f0f5fa}
+@media(max-width:1000px){.admin-material-catalog .managed-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.admin-material-catalog .managed-catalog-filters{grid-template-columns:1fr}}
