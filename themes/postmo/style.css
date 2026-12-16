@@ -6,17 +6,14 @@
 .theme-postmo .postmo-brand .site-logo{width:88px;height:auto;max-height:none;max-width:100%;object-fit:contain}
 .theme-postmo .postmo-nav{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;width:100%;font-size:14px;font-weight:700}
 .theme-postmo .postmo-nav nav{justify-content:center;gap:14px 36px;align-items:center}
-.theme-postmo .postmo-nav a{color:var(--cms-link-color);text-decoration:none}
-.theme-postmo .postmo-nav a:hover,.theme-postmo .postmo-nav a[aria-current=page]{color:var(--cms-link-color)}
-.theme-postmo .postmo-nav a[aria-current=page]{background:#fae8eb;border-radius:3px;box-shadow:0 0 0 4px #fae8eb}
+.theme-postmo .postmo-nav a{border-radius:3px;text-decoration:none}
 .theme-postmo .postmo-nav .site-block{background:transparent;border:0;padding:0;margin:0;box-shadow:none}
 .theme-postmo .postmo-nav .site-menu-list{list-style:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 28px;margin:0;padding:0}
 .theme-postmo .postmo-nav .site-menu-list li{margin:0}
 .theme-postmo .postmo-nav .site-menu-list .site-menu-list{gap:8px 12px;font-size:13px}
 .theme-postmo .postmo-alphabet-bar{background:color-mix(in srgb,var(--cms-background) 70%,#ececec);border-bottom:1px solid #e9eaec}
 .theme-postmo .postmo-alphabet{justify-content:center;gap:3px 8px;align-items:center;padding-top:10px;padding-bottom:10px}
-.theme-postmo .postmo-alphabet a{display:inline-flex;align-items:center;justify-content:center;min-width:22px;min-height:25px;font-size:13px;font-weight:700;color:var(--cms-link-color);border-radius:3px}
-.theme-postmo .postmo-alphabet a:hover,.theme-postmo .postmo-alphabet a[aria-current=page]{color:var(--cms-link-color);background:#fae8eb}
+.theme-postmo .postmo-alphabet a{display:inline-flex;align-items:center;justify-content:center;min-width:22px;min-height:25px;font-size:13px;font-weight:700;border-radius:3px}
 .theme-postmo .site-layout,.theme-postmo main.wrap{padding-top:28px;padding-bottom:36px}
 .theme-postmo .panel,.theme-postmo .site-block{box-shadow:0 1px 4px #1926330d}
 .theme-postmo .postmo-intro{background:var(--cms-background);padding:24px 28px;margin:0 0 38px;line-height:1.6;color:var(--cms-text)}
@@ -25,7 +22,7 @@
 .theme-postmo .postmo-motto{text-align:center;font-weight:700}
 .theme-postmo .postmo-catalog ul{list-style:none;padding:0;margin:0}
 .theme-postmo .postmo-catalog li{margin:0;line-height:1.5;font-size:16px;font-weight:700;overflow-wrap:anywhere}
-.theme-postmo .postmo-catalog a{text-decoration:none}
+.theme-postmo .postmo-catalog a{display:block;border-radius:3px;text-decoration:none}
 .theme-postmo .postmo-catalog-heading{font-size:1.6rem;margin-bottom:20px}
 .theme-postmo .postmo-cover{padding:9px;margin-bottom:22px}
 .theme-postmo .postmo-cover img{width:100%;height:auto;display:block}
@@ -58,3 +55,14 @@
 /* The Postmo brand colour applies to ordinary links, even for already saved theme settings. */
 .public-theme.theme-postmo a:not(.button){color:var(--cms-link-color);text-decoration:none}
 .public-theme.theme-postmo a:focus-visible,.public-theme.theme-postmo button:focus-visible{outline-color:var(--cms-link-color)}
+
+/* Index and menu typography follows the original Postmo site. The brand red
+   is reserved for hover in navigation; ordinary article links stay red. */
+.public-theme.theme-postmo .postmo-brand:not(.button),
+.public-theme.theme-postmo .postmo-nav a:not(.button),
+.public-theme.theme-postmo .postmo-alphabet a:not(.button){color:#2c3e50}
+.public-theme.theme-postmo .postmo-catalog a:not(.button){color:#212529}
+.public-theme.theme-postmo .postmo-nav a:not(.button):hover,
+.public-theme.theme-postmo .postmo-alphabet a:not(.button):hover,
+.public-theme.theme-postmo .postmo-catalog a:not(.button):hover{color:var(--cms-link-color);background:#fae8eb;cursor:pointer}
+.public-theme.theme-postmo .postmo-nav a:not(.button):hover{box-shadow:0 0 0 4px #fae8eb}

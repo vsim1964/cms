@@ -35,7 +35,6 @@ $byName=array_column($navTypes,null,'machine_name');foreach($labels as $key=>$la
 </div></div></header>
 <?php if(!empty($regions['header'])): ?><div class="wrap region-header"><?= $regions['header'] ?></div><?php endif; ?>
 <div class="postmo-alphabet-bar"><nav class="wrap postmo-alphabet" aria-label="Алфавитный указатель">
-<a href="<?= e(postmo_catalog_url('',$typeFilter)) ?>"<?= $isCatalog&&$letter===''?' aria-current="page"':'' ?>>Все</a>
 <?php foreach(postmo_letters() as $item): ?><a href="<?= e(postmo_catalog_url($item,$typeFilter)) ?>"<?= $isCatalog&&$letter===$item?' aria-current="page"':'' ?>><?= e($item==='latin'?'A–Z':($item==='other'?'#':$item)) ?></a><?php endforeach; ?>
 </nav></div>
 <?php if($columns): ?><div class="wrap site-layout<?= e($columns) ?>"><?php if(!empty($regions['left'])): ?><aside class="region-left" aria-label="Левая колонка"><?= $regions['left'] ?></aside><?php endif; ?><main class="site-main"><?php else: ?><main class="wrap"><?php endif; ?>

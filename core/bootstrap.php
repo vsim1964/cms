@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-const CMS_VERSION = '2.5.2';
+const CMS_VERSION = '2.5.3';
 const CMS_NAME = 'Арзамас';
-const CMS_DISPLAY_VERSION = '2.5.2';
+const CMS_DISPLAY_VERSION = '2.5.3';
 const CMS_SCHEMA_VERSION = 14;
 const CMS_ROOT = __DIR__ . '/..';
 const CMS_CONFIG = CMS_ROOT . '/config/local.php';
