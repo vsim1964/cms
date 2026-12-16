@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-const CMS_VERSION = '2.7.4';
+const CMS_VERSION = '2.7.5';
 const CMS_NAME = 'Арзамас';
-const CMS_DISPLAY_VERSION = '2.7.4';
-const CMS_SCHEMA_VERSION = 17;
+const CMS_DISPLAY_VERSION = '2.7.5';
+const CMS_SCHEMA_VERSION = 18;
 const CMS_ROOT = __DIR__ . '/..';
 const CMS_CONFIG = CMS_ROOT . '/config/local.php';
 

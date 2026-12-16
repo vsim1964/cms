@@ -40,6 +40,61 @@ function valid_alias(string $slug): bool
     $first=explode('/',$slug)[0];
     return !in_array($first,['admin','install','assets','themes','uploads','config','core','modules','database','docs','tests','backup','search'],true);
 }
+// Transliterate Russian titles deterministically, independently of the server locale.
+function material_slug_base(string $title): string
+{
+    $letters=['а'=>'a','б'=>'b','в'=>'v','г'=>'g','д'=>'d','е'=>'e','ё'=>'yo','ж'=>'zh','з'=>'z','и'=>'i','й'=>'y','к'=>'k','л'=>'l','м'=>'m','н'=>'n','о'=>'o','п'=>'p','р'=>'r','с'=>'s','т'=>'t','у'=>'u','ф'=>'f','х'=>'kh','ц'=>'ts','ч'=>'ch','ш'=>'sh','щ'=>'shch','ъ'=>'','ы'=>'y','ь'=>'','э'=>'e','ю'=>'yu','я'=>'ya'];
+    $upper=preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',-1,PREG_SPLIT_NO_EMPTY);
+    $letters+=array_combine($upper,array_values($letters));
+    $slug=strtr($title,$letters);
+    // Optional Latin diacritics normalization; Cyrillic does not depend on iconv.
+    if(function_exists('iconv')){
+        $ascii=@iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$slug);
+        if(is_string($ascii)){$slug=$ascii;}
+    }
+    $slug=trim(preg_replace('/[^a-z0-9]+/','-',strtolower($slug))??'','-');
+    $slug=rtrim(substr($slug,0,140),'-');
+    if($slug===''||!valid_alias($slug)||in_array($slug,['tools','cgi-bin'],true)){$slug=$slug===''?'material':'material-'.$slug;}
+    return $slug;
+}
+
+function material_slug_candidate(string $base,int $number): string
+{
+    return $number===1?$base:$base.'-'.$number;
+}
+
+function material_ensure_alias(PDO $pdo,int $id,string $title): string
+{
+    $find=$pdo->prepare("SELECT slug FROM cms_aliases WHERE target_kind='material' AND target_id=?");
+    $find->execute([$id]);$existing=$find->fetchColumn();$find->closeCursor();
+    if($existing!==false){return (string)$existing;}
+    $base=material_slug_base($title);
+    $insert=$pdo->prepare("INSERT INTO cms_aliases(slug,target_kind,target_id) VALUES(?,'material',?)");
+    for($number=1;$number<=100000;$number++){
+        $slug=material_slug_candidate($base,$number);
+        try{$insert->execute([$slug,$id]);return $slug;}
+        catch(PDOException $error){
+            if((int)($error->errorInfo[1]??0)!==1062){throw $error;}
+            // A simultaneous writer may already have assigned this material its address.
+            $find->execute([$id]);$existing=$find->fetchColumn();$find->closeCursor();
+            if($existing!==false){return (string)$existing;}
+        }
+    }
+    throw new RuntimeException('Не удалось подобрать уникальный адрес материала.');
+}
+
+function material_backfill_aliases(PDO $pdo): void
+{
+    $rows=$pdo->query("SELECT m.id,m.title FROM cms_materials m LEFT JOIN cms_aliases a ON a.target_kind='material' AND a.target_id=m.id WHERE a.id IS NULL ORDER BY m.id")->fetchAll();
+    foreach($rows as $row){material_ensure_alias($pdo,(int)$row['id'],$row['title']);}
+}
+
+function material_alias(int $id): ?string
+{
+    $q=database()->prepare("SELECT slug FROM cms_aliases WHERE target_kind='material' AND target_id=?");
+    $q->execute([$id]);$slug=$q->fetchColumn();return $slug===false?null:(string)$slug;
+}
+
 function alias_map(): array
 {
     static $map=null;

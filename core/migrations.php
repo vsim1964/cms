@@ -121,6 +121,15 @@ function update_schema(PDO $pdo): void
                 $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(17)');
                 $pdo->commit();
             }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+            $version=17;
+        }
+        if($version===17){
+            $pdo->beginTransaction();
+            try{
+                material_backfill_aliases($pdo);
+                $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(18)');
+                $pdo->commit();
+            }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

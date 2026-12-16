@@ -62,7 +62,7 @@ page_start('Настройки сайта',true);
 <label class="checkbox-label"><input type="checkbox" name="png" value="1" <?= $imageOptions['png']?'checked':'' ?>> Оптимизировать PNG без потерь</label>
 <p class="muted">PNG сохраняет разрешение и прозрачность. GIF и анимированный WebP сохраняются без перекодирования. Встроенные SVG проходят отдельную проверку. Лимиты: исходник 5 МБ, встроенное изображение 1 МБ и 3000 пикселей, весь HTML 4 МБ. При загрузке можно отказаться от оптимизации отдельного изображения. Старые файлы не изменяются.</p>
 <button>Сохранить настройки изображений</button></form></section>
-<section class="panel"><h2>Адреса страниц</h2><p>Например, books или library/history. Старые адреса продолжают работать. Для коротких адресов требуется Apache mod_rewrite.</p>
+<section class="panel"><h2>Адреса страниц</h2><p>Адреса материалов создаются автоматически из заголовков латиницей. Здесь можно изменить адрес вручную, например на bart. Старые числовые адреса продолжают работать. Для коротких адресов требуется Apache mod_rewrite.</p>
 <form method="post" data-target-form><?= csrf_field() ?><input type="hidden" name="action" value="alias"><input type="hidden" name="alias_id" value="<?= e($edit['id']??0) ?>">
 <label>Адрес (без начального /)<input name="slug" maxlength="160" required value="<?= e($edit['slug']??'') ?>" placeholder="books"></label>
 <label>Вид страницы<select name="kind" data-target-kind><?php foreach(['material','term','vocabulary','view'] as $k): ?><option value="<?= e($k) ?>" <?= ($edit['target_kind']??'material')===$k?'selected':'' ?>><?= e(site_target_kinds()[$k]) ?></option><?php endforeach; ?></select></label>

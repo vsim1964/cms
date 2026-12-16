@@ -16,6 +16,7 @@ try {
     $returnToPage=$id>0&&($_GET['return']??'')==='material';
     $returnPath=$returnToPage?material_display_path($id,$row['status']):'admin/materials.php';
     $data = $row ?: ['title'=>'','body'=>'','material_date'=>date('Y-m-d'),'status'=>'draft'];
+    $alias=$id?material_alias($id):null;
     $oldImage = $row['image_name'] ?? null;
     $oldSidebar = material_sidebar_image($id);
     $richHtml = $id ? rich_load($id) : null;
@@ -100,6 +101,7 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <form method="post" enctype="multipart/form-data">
 <?= csrf_field() ?>
 <label for="title">Заголовок</label><input id="title" name="title" required maxlength="255" value="<?= e($data['title']) ?>">
+<?php if($alias!==null): ?><p class="muted">Адрес материала: <?= e(url($alias)) ?><?php if(is_superadmin($user)): ?> · <a href="<?= e(url('admin/site.php')) ?>">Изменить адрес</a><?php endif; ?></p><?php else: ?><small>Короткий адрес будет создан автоматически при сохранении.</small><?php endif; ?>
 <?php render_rich_editor($data['body'],$richHtml); ?>
 <div class="fields"><div><label for="material_date">Дата материала</label><input id="material_date" name="material_date" type="date" required value="<?= e($data['material_date']) ?>"></div>
 <div><label for="status">Статус</label><select id="status" name="status"><?php foreach($statusOptions as $status=>$label): ?><option value="<?= e($status) ?>" <?= $data['status']===$status?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></div></div>

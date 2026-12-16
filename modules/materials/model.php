@@ -103,11 +103,14 @@ function material_save(int $id, array $data, ?string $image, int $author): int
     if ($id) {
         $stmt = $pdo->prepare('UPDATE cms_materials SET title=?,body=?,material_date=?,status=?,image_name=? WHERE id=?');
         $stmt->execute([$data['title'], $data['body'], $data['material_date'], $data['status'], $image, $id]);
+        material_ensure_alias($pdo,$id,$data['title']);
         return $id;
     }
     $stmt = $pdo->prepare('INSERT INTO cms_materials (title,body,material_date,status,image_name,author_id) VALUES (?,?,?,?,?,?)');
     $stmt->execute([$data['title'], $data['body'], $data['material_date'], $data['status'], $image, $author]);
-    return (int) $pdo->lastInsertId();
+    $id=(int)$pdo->lastInsertId();
+    material_ensure_alias($pdo,$id,$data['title']);
+    return $id;
 }
 
 function material_delete(int $id): void

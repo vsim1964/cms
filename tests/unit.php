@@ -287,3 +287,11 @@ check(str_contains($catalogSql,'t.id IN (?,?)')&&str_contains($catalogSql,'m.sta
 
 check(material_catalog_return_path('type%5B0%5D=3&status%5B0%5D=review&size=250&page=2')==='admin/materials.php?type%5B0%5D=3&status%5B0%5D=review&size=250&page=2','catalog return preserves filters');
 check(material_catalog_return_path('https://evil.example/?page=1&size=bad')==='admin/materials.php?size=100&page=1','catalog return cannot redirect externally');
+
+check(material_slug_base('Ролан Барт')==='rolan-bart','Russian title slug');
+check(material_slug_base('Смерть автора')==='smert-avtora','soft sign slug');
+check(material_slug_base('Барт')==='bart','short Russian slug');
+check(material_slug_base('admin')==='material-admin','reserved path avoided');
+check(material_slug_base('!!!')==='material','empty slug fallback');
+check(material_slug_candidate('bart',2)==='bart-2','duplicate suffix');
+check(valid_alias(material_slug_base(str_repeat('Я',255))),'bounded long slug');

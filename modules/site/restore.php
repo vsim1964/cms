@@ -26,6 +26,7 @@ function restore_snapshot(array $data,string $databaseName,string $targetDirecto
         $q=$pdo->prepare('SELECT GET_LOCK(?,10)');$q->execute([$dbLock]);if((int)$q->fetchColumn()!==1){$dbLock=null;throw new RuntimeException('Целевая база занята.');}
         if($pdo->query('SHOW TABLES')->fetchColumn()!==false){throw new InvalidArgumentException('Целевая база данных должна быть полностью пустой.');}
         foreach(glob(CMS_ROOT.'/database/migrations/*.sql')?:[] as $file){
+            if(basename($file)==='016_material_review.sql'){continue;}
             $sql=file_get_contents($file);if($sql===false){throw new RuntimeException('Не найдена схема.');}
             foreach(explode(';',$sql) as $statement){
                 $statement=trim($statement);if($statement===''){continue;}
@@ -34,6 +35,7 @@ function restore_snapshot(array $data,string $databaseName,string $targetDirecto
             }
         }
         if(count($created)!==count(backup_tables())){throw new RuntimeException('Неполная схема.');}
+        apply_sql_file($pdo,'016_material_review.sql');
         $pdo->beginTransaction();
         foreach(backup_tables() as $table){
             $columns=$pdo->query('SHOW COLUMNS FROM `'.$table.'`')->fetchAll(PDO::FETCH_COLUMN);
@@ -45,6 +47,7 @@ function restore_snapshot(array $data,string $databaseName,string $targetDirecto
                 $q->execute(array_map(fn($column)=>$row[$column],$columns));
             }
         }
+        material_backfill_aliases($pdo);
         // Start with fresh sessions and a visible site; preserve all other settings.
         $pdo->exec("UPDATE cms_user_state s JOIN cms_users u ON u.id=s.user_id SET s.blocked=0 WHERE u.role='administrator'");
         $q=$pdo->prepare('INSERT INTO cms_user_state(user_id,blocked,auth_version) VALUES(?,0,?)');
