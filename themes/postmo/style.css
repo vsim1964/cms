@@ -110,3 +110,5 @@ html.postmo-map-open{overflow:hidden}
 .theme-postmo .postmo-glossary{text-align:center;margin-bottom:0;padding:14px}
 .theme-postmo .postmo-glossary a{font-weight:700;display:block}
 .theme-postmo .material-region-sidebar .postmo-glossary{margin-top:18px;box-shadow:none}
+
+.theme-postmo .postmo-author-byline{font-size:15px;font-weight:600;color:var(--cms-text);margin:0 0 8px}

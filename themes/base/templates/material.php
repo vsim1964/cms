@@ -13,6 +13,7 @@ $hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sideba
 <article class="panel article material-article">
 <header class="material-region-header"><h1><?= e($row['title']) ?></h1>
 <?php if(trim($subtitle)!==''): ?><p class="material-subtitle"><?= e($subtitle) ?></p><?php endif; ?>
+<?php if(($GLOBALS['cms_render_theme']??'')==='postmo'&&($type['machine_name']??'')==='author_article'): ?><p class="postmo-author-byline">Владимир Симиненко</p><?php endif; ?>
 <?php $display=type_metadata_options(site_settings(),(int)($type['id']??0)); $showType=$display['show_type']&&!empty($type['label']); ?>
 <?php if($showType||$display['show_date']): ?><p class="muted"><?php if($showType): ?><?= e($type['label']) ?><?php endif; ?><?php if($showType&&$display['show_date']): ?> · <?php endif; ?><?php if($display['show_date']): ?><time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time><?php endif; ?></p><?php endif; ?>
 <?= $articleRegions['material_header']??'' ?>

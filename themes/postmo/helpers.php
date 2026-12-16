@@ -19,7 +19,7 @@ function postmo_letters(): array
 }
 function postmo_sections(): array
 {
-    return ['concept'=>'Понятия','school_of_thought'=>'Направления','person'=>'Персоналии','work'=>'Произведения','problem_article'=>'Проблемные статьи'];
+    return ['concept'=>'Понятия','school_of_thought'=>'Направления','person'=>'Персоналии','work'=>'Произведения','problem_article'=>'Проблемные статьи','interpretation'=>'Интерпретация','author_article'=>'Статьи Владимира Симиненко'];
 }
 function postmo_encyclopedia_types(): array
 {
