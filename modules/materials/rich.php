@@ -254,8 +254,8 @@ function render_article_body(array $row): void
 {
     $html=rich_load((int)$row['id']);
     if($html!==null){
-        try{$clean=rich_clean($html,true);echo '<div class="article-body rich-content">'.$clean.'</div>';return;}
+        try{$clean=rich_clean($html,true);echo '<div class="article-body rich-content">'.extension_filter_article($clean,$row,true).'</div>';return;}
         catch(Throwable $error){error_log('CMS rich rendering: '.get_class($error));}
     }
-    if(trim($row['body'])!==''){echo '<div class="article-body">'.e($row['body']).'</div>';}
+    if(trim($row['body'])!==''){echo '<div class="article-body">'.extension_filter_article(e($row['body']),$row,false).'</div>';}
 }

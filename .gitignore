@@ -5,3 +5,6 @@
 !/uploads/.htaccess
 /.idea/
 /.vscode/
+
+/extensions/*
+!/extensions/.htaccess

@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+
+const CMS_EXTENSION_API = 1;
+
+function extension_valid_id(string $id): bool
+{
+    return preg_match('/\A[a-z][a-z0-9_]{0,39}\z/D',$id)===1;
+}
+
+// Only trusted local code, never executable uploads from a web request.
+function extension_registry(): array
+{
+    static $registry=null;
+    if($registry!==null){return $registry;}
+    $registry=[];
+    foreach(glob(CMS_ROOT.'/extensions/*',GLOB_ONLYDIR)?:[] as $dir){
+        $id=basename($dir);$manifest=$dir.'/module.json';$entry=$dir.'/module.php';
+        if(!extension_valid_id($id)||is_link($dir)||is_link($manifest)||is_link($entry)||!is_file($manifest)||!is_file($entry)){continue;}
+        try{
+            if(filesize($manifest)>16384){continue;}
+            $m=json_decode((string)file_get_contents($manifest),true,32,JSON_THROW_ON_ERROR);
+            if(!is_array($m)||($m['id']??null)!==$id||($m['api']??null)!==CMS_EXTENSION_API){continue;}
+            if(!is_string($m['name']??null)||$m['name']===''||!is_string($m['version']??null)||!preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/D',$m['version'])){continue;}
+            $registry[$id]=['id'=>$id,'name'=>$m['name'],'version'=>$m['version'],'description'=>is_string($m['description']??null)?$m['description']:'','entry'=>$entry];
+        }catch(Throwable $error){error_log('CMS extension manifest: '.$id);}
+    }
+    ksort($registry);return $registry;
+}
+
+function extension_load(string $id): array
+{
+    static $loaded=[];
+    if(isset($loaded[$id])){return $loaded[$id];}
+    $module=extension_registry()[$id]??null;
+    if(!$module){throw new InvalidArgumentException('Модуль не установлен.');}
+    $callbacks=require $module['entry'];
+    if(!is_array($callbacks)){throw new RuntimeException('Неверный интерфейс модуля.');}
+    foreach($callbacks as $key=>$callback){
+        if(!in_array($key,['article_filter','settings_form','settings_save'],true)||!is_callable($callback)){throw new RuntimeException('Неверный интерфейс модуля.');}
+    }
+    return $loaded[$id]=$callbacks;
+}
+
+function extension_state(string $id,array $settings): array
+{
+    if(!extension_valid_id($id)){throw new InvalidArgumentException('Неверный идентификатор модуля.');}
+    try{
+        $raw=json_decode($settings['extension.'.$id]??'{}',true,32,JSON_THROW_ON_ERROR);
+        return ['enabled'=>($raw['enabled']??false)===true,'config'=>is_array($raw['config']??null)?$raw['config']:[]];
+    }catch(Throwable $error){return ['enabled'=>false,'config'=>[]];}
+}
+
+function extension_save(string $id,bool $enabled,array $config): void
+{
+    if(!isset(extension_registry()[$id])){throw new InvalidArgumentException('Модуль не установлен.');}
+    $json=json_encode(['enabled'=>$enabled,'config'=>$config],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    if(strlen($json)>60000){throw new InvalidArgumentException('Настройки модуля слишком велики.');}
+    database()->prepare('INSERT INTO cms_settings(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)')->execute(['extension.'.$id,$json]);
+}
+
+// Input and result are already safe HTML. $rich indicates whether markup is present.
+// A module failure must not make the underlying article unavailable.
+function extension_filter_article(string $html,array $row,bool $rich): string
+{
+    if(($row['status']??'')!=='published'||empty($GLOBALS['cms_render_theme'])){return $html;}
+    try{
+        $registry=extension_registry();if(!$registry){return $html;}
+        static $settings=null;
+        $settings??=site_settings();
+        foreach($registry as $id=>$module){
+            $state=extension_state($id,$settings);
+            if(!$state['enabled']){continue;}
+            try{
+                $callbacks=extension_load($id);
+                if(isset($callbacks['article_filter'])){
+                    $next=$callbacks['article_filter']($html,$row,$rich,$state['config']);
+                    if(!is_string($next)){throw new RuntimeException('Фильтр должен возвращать строку.');}
+                    $html=$next;
+                    // Subsequent filters must treat the output as HTML if markup was introduced.
+                    $rich=true;
+                }
+            }catch(Throwable $error){error_log('CMS extension '.$id.': '.get_class($error));}
+        }
+    }catch(Throwable $error){error_log('CMS extensions: '.get_class($error));}
+    return $html;
+}
