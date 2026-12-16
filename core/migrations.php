@@ -96,6 +96,11 @@ function update_schema(PDO $pdo): void
         if($version===12){
             apply_sql_file($pdo,'013_material_keys.sql');
             $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(13)');
+            $version=13;
+        }
+        if($version===13){
+            apply_sql_file($pdo,'014_material_sidebar.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(14)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

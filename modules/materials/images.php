@@ -35,3 +35,17 @@ function remove_image(?string $name): void
         error_log('CMS: could not remove unused image');
     }
 }
+
+function material_sidebar_image(int $id): ?string
+{
+    if(!$id){return null;}
+    $q=database()->prepare('SELECT image_name FROM cms_material_sidebar WHERE material_id=?');
+    $q->execute([$id]);$name=$q->fetchColumn();
+    return $name===false?null:(string)$name;
+}
+function material_sidebar_save(PDO $pdo,int $id,?string $name): void
+{
+    if($name===null){$pdo->prepare('DELETE FROM cms_material_sidebar WHERE material_id=?')->execute([$id]);return;}
+    if(!image_path($name)){throw new InvalidArgumentException('Недопустимое боковое изображение.');}
+    $pdo->prepare('INSERT INTO cms_material_sidebar(material_id,image_name) VALUES(?,?) ON DUPLICATE KEY UPDATE image_name=VALUES(image_name)')->execute([$id,$name]);
+}

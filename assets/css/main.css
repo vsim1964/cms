@@ -171,3 +171,24 @@ pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
 .content-types-table th:nth-child(4){width:34%}
 .content-types-table th:nth-child(5){width:19%}
 .content-types-table td:nth-child(3) code{white-space:normal;overflow-wrap:anywhere}
+
+/* Internal regions of a material, independent of the site's outer sidebars. */
+.material-article{container-type:inline-size;min-width:0}
+.material-region-header{min-width:0;margin-bottom:20px}
+.material-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}
+.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr) minmax(200px,31%)}
+.material-region-body,.material-region-sidebar{min-width:0;overflow-wrap:anywhere}
+.material-region-sidebar{border:1px solid #dce2e8;border-radius:8px;padding:16px;background:rgba(128,128,128,.045)}
+.material-sidebar-image .article-image{display:block;width:auto;max-width:100%;max-height:300px;height:auto;margin:0 auto 16px;object-fit:contain}
+.material-region-sidebar .custom-values{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0;padding:0;border:0}
+.material-region-sidebar .custom-values dt{font-size:.88rem;margin-top:10px;line-height:1.35}
+.material-region-sidebar .custom-values dt:first-child{margin-top:0}
+.material-region-sidebar .custom-values dd{margin:0 0 8px;font-size:.95rem;line-height:1.5}
+.material-region-sidebar .taxonomy-links{margin-top:16px;padding-top:12px}
+.material-region-sidebar .taxonomy-links h2{font-size:1.05rem}
+.material-region-sidebar .term-row{margin:6px 0}
+.material-region-related{border-top:1px solid #dce2e8;margin-top:28px;padding-top:20px}
+.material-outgoing .custom-values{border-top:0;margin:0}
+.public-theme .material-region-sidebar,.public-theme .material-region-related{border-color:color-mix(in srgb,var(--cms-text) 18%,var(--cms-surface))}
+@container (max-width:640px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}

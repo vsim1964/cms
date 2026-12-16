@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 function block_regions(): array
 {
-    return ['header'=>'Шапка','navigation'=>'Навигация','left'=>'Левая колонка','content'=>'Основное содержимое (перед страницей)','right'=>'Правая колонка','footer'=>'Подвал'];
+    return ['header'=>'Шапка','navigation'=>'Навигация','left'=>'Левая колонка','content'=>'Основное содержимое (перед страницей)','right'=>'Правая колонка','footer'=>'Подвал','material_header'=>'Материал — заголовок (на всю ширину)','material_body'=>'Материал — основной текст','material_sidebar'=>'Материал — правая колонка','material_related'=>'Материал — нижняя область связей'];
 }
 
 function block_kinds(): array
@@ -42,6 +42,7 @@ function block_next_weight(string $region): int
 function block_matches(array $block,array $context): bool
 {
     if(!$block['enabled']||!isset($context['scope'])||$context['scope']==='all'||!isset(block_scopes()[$context['scope']])){return false;}
+    if(str_starts_with($block['region'],'material_')&&$context['scope']!=='material'){return false;}
     if($block['page_scope']!=='all'&&$block['page_scope']!==$context['scope']){return false;}
     if($block['page_key']!==''&&(string)($context['key']??'')!==$block['page_key']){return false;}
     if($block['material_type_id']!==null&&($context['scope']!=='material'||(int)($context['type_id']??0)!==(int)$block['material_type_id'])){return false;}
@@ -74,6 +75,7 @@ function block_normalize(array $raw,array $views,array $vocabs,array $types): ar
     if($data['kind']==='text'&&trim($data['body'])===''){throw new InvalidArgumentException('Введите текст блока.');}
     if($data['kind']!=='text'){$data['body']='';}
     if(($data['kind']==='view'&&!$data['view_id'])||($data['kind']==='taxonomy'&&!$data['vocabulary_id'])){throw new InvalidArgumentException('Выберите источник содержимого блока.');}
+    if(str_starts_with($data['region'],'material_')&&!in_array($data['page_scope'],['all','material'],true)){throw new InvalidArgumentException('Внутренний регион доступен только на страницах материалов.');}
     if($data['material_type_id']!==null&&!in_array($data['page_scope'],['all','material'],true)){throw new InvalidArgumentException('Ограничение по типу применимо только к страницам материалов.');}
     if($data['page_key']!==''){
         if($data['page_scope']==='view'){

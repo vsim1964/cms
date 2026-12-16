@@ -143,6 +143,7 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
 {
     $pdo=database();
     $pdo->beginTransaction();
+    $oldSidebar=null;$changeSidebar=false;
     try {
         $typeLock=$pdo->prepare('SELECT id FROM cms_content_types WHERE id=? FOR UPDATE');
         $typeLock->execute([$typeId]);
@@ -163,6 +164,11 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
         }elseif(!has_permission($actor,'create',$typeId)){throw new InvalidArgumentException('Нет разрешения на создание материала.');}
         if($data['status']==='published'&&!has_permission($actor,'publish',$typeId)){throw new InvalidArgumentException('Нет разрешения на публикацию.');}
         $saved=material_save($id,$data,$image,$author);
+        if(array_key_exists('sidebar_image',$data)){
+            $oldSidebar=material_sidebar_image($saved);
+            $changeSidebar=$oldSidebar!==$data['sidebar_image'];
+            if($changeSidebar){material_sidebar_save($pdo,$saved,$data['sidebar_image']);}
+        }
         if(array_key_exists('rich_html',$data)){rich_save($pdo,$saved,$data['rich_html']);}
         if (!$id) {
             $pdo->prepare('INSERT INTO cms_material_type_map (material_id,type_id) VALUES (?,?)')->execute([$saved,$typeId]);
@@ -175,6 +181,7 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
         save_material_references($pdo,$saved,$definitions,$checked);
         save_material_terms($pdo,$saved,$typeId,$termIds);
         $pdo->commit();
+        if($changeSidebar){remove_image($oldSidebar);}
         return $saved;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) { $pdo->rollBack(); }
@@ -184,7 +191,7 @@ function save_typed_material(int $id, array $data, ?string $image, int $author, 
 
 function public_field_values(int $materialId): array
 {
-    $stmt=database()->prepare('SELECT f.id,f.weight,f.label,f.field_type,v.field_value FROM cms_field_values v JOIN cms_content_fields f ON f.id=v.field_id JOIN cms_material_type_map m ON m.material_id=v.material_id AND m.type_id=f.type_id WHERE v.material_id=? AND f.public_flag=1 ORDER BY f.weight,f.id');
+    $stmt=database()->prepare('SELECT f.id,f.weight,f.label,f.machine_name,f.field_type,v.field_value FROM cms_field_values v JOIN cms_content_fields f ON f.id=v.field_id JOIN cms_material_type_map m ON m.material_id=v.material_id AND m.type_id=f.type_id WHERE v.material_id=? AND f.public_flag=1 ORDER BY f.weight,f.id');
     $stmt->execute([$materialId]);
     $fields=$stmt->fetchAll();$groups=[];
     foreach(public_reference_rows([$materialId]) as $ref){

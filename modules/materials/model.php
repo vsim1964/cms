@@ -95,7 +95,8 @@ function delete_managed_material(int $id): ?string
         $q=$pdo->prepare('SELECT m.*,mm.type_id FROM cms_materials m JOIN cms_material_type_map mm ON mm.material_id=m.id WHERE m.id=? FOR UPDATE');
         $q->execute([$id]);$row=$q->fetch();$actor=current_user();
         if(!$row||!material_permission($actor,'delete',$row,(int)$row['type_id'])){throw new InvalidArgumentException('Нет разрешения на удаление материала.');}
-        material_delete($id);$pdo->commit();return $row['image_name'];
+        $sidebar=material_sidebar_image($id);
+        material_delete($id);$pdo->commit();remove_image($sidebar);return $row['image_name'];
     }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
 }
 

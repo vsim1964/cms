@@ -227,7 +227,7 @@ function material_json_export(PDO $pdo,?int $only=null): string
         foreach($rows as $r){
             $id=(int)$r['id'];if($only!==null&&$id!==$only){continue;}
             if(!isset($keys[$id])){throw new InvalidArgumentException('Назначьте системное имя материалу: '.$r['title']);}
-            if($r['image_name']!==null&&$r['image_name']!==''){throw new InvalidArgumentException('Экспорт обложек пока не поддерживается: '.$r['title']);}
+            if(($r['image_name']!==null&&$r['image_name']!=='')||material_sidebar_image($id)!==null){throw new InvalidArgumentException('Экспорт изображений пока не поддерживается: '.$r['title']);}
             $values=field_values($id);$fields=[];
             foreach(content_fields((int)$r['type_id']) as $f){
                 $fid=(int)$f['id'];if(!array_key_exists($fid,$values)){continue;}

@@ -17,6 +17,7 @@ try {
     $returnPath=$returnToPage?material_display_path($id,$row['status']):'admin/materials.php';
     $data = $row ?: ['title'=>'','body'=>'','material_date'=>date('Y-m-d'),'status'=>'draft'];
     $oldImage = $row['image_name'] ?? null;
+    $oldSidebar = material_sidebar_image($id);
     $richHtml = $id ? rich_load($id) : null;
     if (!$id && !isset($_GET['type'])) { redirect('admin/material-create.php'); }
     $type = $id ? content_type_for_material($id) : content_type(material_id($_GET['type'] ?? ''));
@@ -60,21 +61,24 @@ try {
                 catch(InvalidArgumentException $error){$errors[]=$error->getMessage();}
             }
             if (!$errors) {
-                $newImage = null;
+                $newImage = null; $newSidebar = null;
                 try {
                     $file = $_FILES['image'] ?? [];
                     $newImage = save_image(is_array($file) ? $file : [],post_string('image_original')==='1');
                     $image = $newImage ?? (post_string('remove_image') === '1' ? null : $oldImage);
+                    $sidebarFile=$_FILES['sidebar_image']??[];
+                    $newSidebar=save_image(is_array($sidebarFile)?$sidebarFile:[],post_string('sidebar_image_original')==='1');
+                    if($newSidebar!==null||post_string('remove_sidebar_image')==='1'){$data['sidebar_image']=$newSidebar;}
                     save_typed_material($id, $data, $image, (int) $user['id'], $typeId, $values, $selectedTerms);
                     if ($oldImage !== $image) {
                         remove_image($oldImage);
                     }
                     redirect($returnToPage?material_display_path($id,$data['status']):'admin/materials.php?saved=1');
                 } catch (InvalidArgumentException $error) {
-                    remove_image($newImage);
+                    remove_image($newImage); remove_image($newSidebar);
                     $errors[] = $error->getMessage();
                 } catch (Throwable $error) {
-                    remove_image($newImage);
+                    remove_image($newImage); remove_image($newSidebar);
                     throw $error;
                 }
             }
@@ -95,11 +99,16 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <?php render_rich_editor($data['body'],$richHtml); ?>
 <div class="fields"><div><label for="material_date">Дата материала</label><input id="material_date" name="material_date" type="date" required value="<?= e($data['material_date']) ?>"></div>
 <div><label for="status">Статус</label><select id="status" name="status"><option value="draft" <?= $data['status']==='draft'?'selected':'' ?>>Черновик</option><?php if($canPublish): ?><option value="published" <?= $data['status']==='published'?'selected':'' ?>>Опубликован</option><?php endif; ?></select></div></div>
-<label for="image">Изображение</label>
+<label for="image">Основное изображение</label>
 <?php if ($oldImage): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id)) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Удалить текущее изображение</label><?php endif; ?>
 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
 <label class="checkbox-label"><input type="checkbox" name="image_original" value="1"> Загрузить обложку без оптимизации</label>
 <small>JPEG, PNG, WebP, GIF; до 5 МБ, с учётом настроек PHP. Новое изображение заменяет прежнее. Автоматическая оптимизация применяется при загрузке нового файла.</small>
+<h2 class="field-heading">Изображение правой колонки</h2>
+<?php if($oldSidebar): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id.'&slot=sidebar')) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_sidebar_image" value="1"> Удалить изображение правой колонки</label><?php endif; ?>
+<label for="sidebar_image">Фото, портрет или обложка</label><input type="file" id="sidebar_image" name="sidebar_image" accept="image/jpeg,image/png,image/webp,image/gif">
+<label class="checkbox-label"><input type="checkbox" name="sidebar_image_original" value="1"> Загрузить без оптимизации</label>
+<small>Необязательное изображение над сведениями о материале. JPEG, PNG, WebP, GIF; до 5 МБ. Основное изображение не изменяется.</small>
 <?php if($definitions): ?><h2 class="field-heading">Дополнительные поля</h2><?php foreach($definitions as $field){render_custom_field($field,$values[$field['id']]??'',$id);} ?><?php endif; ?>
 <?php render_taxonomy_fields($groups,$selectedTerms); ?>
 <input type="hidden" name="form_complete" value="1">

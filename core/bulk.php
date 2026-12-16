@@ -131,7 +131,7 @@ function bulk_delete_materials(array $ids,array $user): void
             if(!$r||!in_array((int)$r['type_id'],$typeIds,true)||!material_permission($user,'delete',$r,(int)$r['type_id'])){
                 throw new InvalidArgumentException('Один из материалов недоступен для удаления.');
             }
-            $images[]=$r['image_name'];
+            $images[]=$r['image_name'];$images[]=material_sidebar_image($id);
         }
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $pdo->prepare('DELETE FROM cms_material_references WHERE source_id IN ('.$marks.') AND target_id IN ('.$marks.')')->execute(array_merge($ids,$ids));

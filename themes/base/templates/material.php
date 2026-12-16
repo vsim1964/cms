@@ -1,11 +1,37 @@
 <?php
 declare(strict_types=1);
+$articleRegions=$GLOBALS['cms_page_layout']['regions']??[];
+$sidebarImage=material_sidebar_image((int)$row['id']);
+$info=[];$links=[];
+foreach($fields as $field){
+    if($field['field_type']==='entity_reference'||($field['machine_name']??'')==='see_also'){$links[]=$field;}
+    else{$info[]=$field;}
+}
+$hasSidebar=$sidebarImage!==null||$info||$terms||!empty($articleRegions['material_sidebar']);
 ?><p><a href="<?= e(url()) ?>">Все материалы</a></p>
-<article class="panel article"><h1><?= e($row['title']) ?></h1>
+<article class="panel article material-article">
+<header class="material-region-header"><h1><?= e($row['title']) ?></h1>
 <?php $display=type_metadata_options(site_settings(),(int)($type['id']??0)); $showType=$display['show_type']&&!empty($type['label']); ?>
 <?php if($showType||$display['show_date']): ?><p class="muted"><?php if($showType): ?><?= e($type['label']) ?><?php endif; ?><?php if($showType&&$display['show_date']): ?> · <?php endif; ?><?php if($display['show_date']): ?><time datetime="<?= e($row['material_date']) ?>"><?= e($row['material_date']) ?></time><?php endif; ?></p><?php endif; ?>
+<?= $articleRegions['material_header']??'' ?>
+</header>
+<div class="material-layout<?= $hasSidebar?' has-material-sidebar':'' ?>">
+<div class="material-region-body">
 <?php if($row['image_name']): ?><img class="article-image" src="<?= e(url('image.php?id='.$row['id'])) ?>" alt=""><?php endif; ?>
-<?php render_public_fields($fields); ?>
 <?php render_article_body($row); ?>
+<?= $articleRegions['material_body']??'' ?>
+</div>
+<?php if($hasSidebar): ?><aside class="material-region-sidebar" aria-label="Сведения о материале">
+<?php if($sidebarImage!==null): ?><div class="material-sidebar-image"><img class="article-image" src="<?= e(url('image.php?id='.$row['id'].'&slot=sidebar')) ?>" alt="<?= e($row['title']) ?>"></div><?php endif; ?>
+<?php render_public_fields($info); ?>
 <?php render_material_terms($terms); ?>
-<?php render_reverse_references($related,(int)$row['id'],$relatedPage); ?></article>
+<?= $articleRegions['material_sidebar']??'' ?>
+</aside><?php endif; ?>
+</div>
+<?php if($links||$related||$relatedPage>1||!empty($articleRegions['material_related'])): ?>
+<div class="material-region-related">
+<?php if($links): ?><section class="material-outgoing"><h2>См. также</h2><?php render_public_fields($links); ?></section><?php endif; ?>
+<?php render_reverse_references($related,(int)$row['id'],$relatedPage); ?>
+<?= $articleRegions['material_related']??'' ?>
+</div><?php endif; ?>
+</article>
