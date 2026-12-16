@@ -279,3 +279,8 @@ if(class_exists('DOMDocument')){
     check(!str_contains(rich_clean($source,true),'data-source-url'),'source provenance not exposed publicly');
 }
 echo "All unit checks passed.\n";
+
+check(managed_filter_ids(['2','2','0','-1','5',[]])===[2,5],'catalog filter IDs');
+check(managed_filter_statuses(['review','draft','bogus','review'])===['draft','review'],'catalog filter statuses');
+[$catalogSql,$catalogParams]=managed_catalog_query(['role'=>'administrator'],[2,3],[5,6],['review','published']);
+check(str_contains($catalogSql,'t.id IN (?,?)')&&str_contains($catalogSql,'m.status IN (?,?)')&&str_contains($catalogSql,'mtf.term_id IN (?,?)')&&$catalogParams===[2,3,'review','published',5,6],'catalog combined filter SQL');

@@ -191,3 +191,49 @@ function material_record_view(int $id): void
         $q->execute([$id]);
     }catch(Throwable $error){error_log('CMS material views: '.get_class($error));}
 }
+
+// Management catalogue: OR within each selected group, AND between groups.
+function managed_filter_ids(mixed $raw): array
+{
+    if(!is_array($raw)){$raw=[$raw];}
+    $out=[];
+    foreach($raw as $value){$id=material_id($value);if($id){$out[$id]=$id;}}
+    return array_values($out);
+}
+function managed_filter_statuses(mixed $raw): array
+{
+    if(!is_array($raw)){$raw=[$raw];}
+    return array_values(array_filter(array_keys(material_statuses()),static fn($status)=>in_array($status,$raw,true)));
+}
+function managed_catalog_query(array $user,array $types,array $terms,array $statuses): array
+{
+    [$access,$params]=material_access_sql($user);
+    $where=[$access];
+    $types=managed_filter_ids($types);$terms=managed_filter_ids($terms);$statuses=managed_filter_statuses($statuses);
+    foreach([['t.id',$types],['m.status',$statuses]] as [$column,$values]){
+        if($values){$where[]=$column.' IN ('.implode(',',array_fill(0,count($values),'?')).')';$params=array_merge($params,$values);}
+    }
+    if($terms){
+        $where[]='EXISTS (SELECT 1 FROM cms_material_terms mtf WHERE mtf.material_id=m.id AND mtf.term_id IN ('.implode(',',array_fill(0,count($terms),'?')).'))';
+        $params=array_merge($params,$terms);
+    }
+    return [' FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types t ON t.id=mt.type_id WHERE '.implode(' AND ',$where),$params];
+}
+function managed_catalog(array $user,array $types,array $terms,array $statuses,int $page,string $size): array
+{
+    [$sql,$params]=managed_catalog_query($user,$types,$terms,$statuses);
+    $pdo=database();$q=$pdo->prepare('SELECT COUNT(*)'.$sql);$q->execute($params);$total=(int)$q->fetchColumn();
+    $size=in_array($size,['100','250','all'],true)?$size:'100';
+    $limit=$size==='all'?max(1,$total):(int)$size;
+    $pages=max(1,(int)ceil($total/$limit));$page=max(1,min($page,$pages));$offset=($page-1)*$limit;
+    $q=$pdo->prepare('SELECT m.id,m.title,m.status,m.author_id,t.id AS type_id,t.label AS type_label'.$sql.' ORDER BY m.title,m.id'.($size==='all'?'':' LIMIT '.$limit.' OFFSET '.$offset));
+    $q->execute($params);$rows=$q->fetchAll();
+    $byMaterial=[];
+    // Batch fetch only the terms belonging to returned, authorized rows.
+    foreach(array_chunk(array_column($rows,'id'),500) as $ids){
+        $q=$pdo->prepare('SELECT mt.material_id,t.id,t.label,v.label AS vocabulary_label,v.id AS vocabulary_id FROM cms_material_terms mt JOIN cms_terms t ON t.id=mt.term_id JOIN cms_vocabularies v ON v.id=t.vocabulary_id WHERE mt.material_id IN ('.implode(',',array_fill(0,count($ids),'?')).') ORDER BY v.label,v.id,t.weight,t.label,t.id');
+        $q->execute($ids);
+        foreach($q->fetchAll() as $term){$byMaterial[(int)$term['material_id']][]=$term;}
+    }
+    return ['rows'=>$rows,'terms'=>$byMaterial,'total'=>$total,'page'=>$page,'pages'=>$pages,'offset'=>$offset];
+}

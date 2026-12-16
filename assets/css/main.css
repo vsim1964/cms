@@ -216,3 +216,30 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:1px s
 
 /* Current status is informational, not a clickable action. */
 .material-page-actions .material-current-status{font-size:14px;font-weight:600;padding:9px 12px;line-height:1.45;cursor:default}
+
+/* Management catalogue: compact, responsive filters and grouped taxonomy. */
+.managed-catalog-filters{display:grid;grid-template-columns:repeat(3,minmax(145px,1fr)) minmax(105px,.5fr) auto;gap:12px;align-items:start}
+.catalog-filter{border:1px solid #d4dce3;border-radius:5px;background:#fff;min-width:0}
+.catalog-filter summary{padding:10px 12px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.catalog-filter summary span{font-size:12px;color:#65727e;font-weight:400}
+.catalog-filter-options{max-height:260px;overflow:auto;padding:8px 12px;border-top:1px solid #e2e6eb}
+.catalog-filter-options label{display:flex;align-items:baseline;gap:5px;margin:5px 0;font-weight:400;font-size:14px;overflow-wrap:anywhere}
+.catalog-filter-options input[type=checkbox]{flex:0 0 auto}
+.catalog-filter-options input[type=search]{padding:6px 8px;margin-bottom:10px;font-size:14px}
+.catalog-term-group{margin:8px 0 12px}
+.catalog-term-group>strong{display:block;font-size:13px}
+.catalog-size label{margin:0 0 4px;font-size:12px}
+.catalog-size select{padding:7px 9px}
+.catalog-filter-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:4px}
+.catalog-count{margin:16px 0}
+.managed-catalog-table th,.managed-catalog-table td{vertical-align:top}
+.managed-catalog-table .catalog-number{font-variant-numeric:tabular-nums;color:#65727e;width:42px}
+.managed-catalog-table .catalog-title{font-weight:600}
+.managed-catalog-table .catalog-terms{font-size:13px;min-width:180px;max-width:420px;overflow-wrap:anywhere}
+.catalog-terms div+div{margin-top:4px}
+.managed-catalog-table .actions{min-width:150px}
+.managed-catalog-table .status{white-space:nowrap}
+@media(max-width:1000px){.managed-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.managed-catalog-filters{grid-template-columns:1fr}}
+
+.catalog-filter-options [hidden]{display:none!important}

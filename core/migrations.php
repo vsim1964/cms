@@ -14,7 +14,7 @@ function apply_sql_file(PDO $pdo, string $file): void
 }
 function seed_content_types(PDO $pdo): void
 {
-    $pdo->prepare('INSERT INTO cms_content_types(machine_name,label,description) VALUES(?,?,?) ON DUPLICATE KEY UPDATE machine_name=VALUES(machine_name)')->execute(['material','Статья','Базовый тип для обычных публикаций.']);
+    $pdo->prepare('INSERT INTO cms_content_types(machine_name,label,description) VALUES(?,?,?) ON DUPLICATE KEY UPDATE machine_name=VALUES(machine_name)')->execute(['material','Страница','Базовый тип для уникальных страниц сайта.']);
     $pdo->exec("INSERT INTO cms_material_type_map(material_id,type_id) SELECT m.id,t.id FROM cms_materials m CROSS JOIN cms_content_types t LEFT JOIN cms_material_type_map mt ON mt.material_id=m.id WHERE t.machine_name='material' AND mt.material_id IS NULL");
 }
 function update_schema(PDO $pdo): void
@@ -111,6 +111,16 @@ function update_schema(PDO $pdo): void
         if($version===15){
             apply_sql_file($pdo,'016_material_review.sql');
             $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(16)');
+            $version=16;
+        }
+        if($version===16){
+            $pdo->beginTransaction();
+            try{
+                $pdo->prepare("UPDATE cms_content_types SET label=? WHERE machine_name='material'")->execute(['Страница']);
+                $pdo->prepare("UPDATE cms_content_types SET description=? WHERE machine_name='material' AND BINARY description=?")->execute(['Базовый тип для уникальных страниц сайта.','Базовый тип для обычных публикаций.']);
+                $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(17)');
+                $pdo->commit();
+            }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

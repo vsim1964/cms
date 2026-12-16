@@ -115,6 +115,17 @@ function backup_read(string $filename): array
         $data['tables']['cms_schema_migrations'][]=['version'=>16,'applied_at'=>gmdate('Y-m-d H:i:s')];
         $data['schema']=16;
     }
+    if(is_array($data)&&($data['format']??null)==='cms-snapshot-v1'&&($data['schema']??null)===16&&CMS_SCHEMA_VERSION>=17&&is_array($data['tables']['cms_schema_migrations']??null)&&is_array($data['tables']['cms_content_types']??null)&&in_array(16,array_map('intval',array_column($data['tables']['cms_schema_migrations'],'version')),true)){
+        foreach($data['tables']['cms_content_types'] as &$typeRow){
+            if(is_array($typeRow)&&($typeRow['machine_name']??null)==='material'){
+                $typeRow['label']='Страница';
+                if(($typeRow['description']??null)==='Базовый тип для обычных публикаций.'){$typeRow['description']='Базовый тип для уникальных страниц сайта.';}
+            }
+        }
+        unset($typeRow);
+        $data['tables']['cms_schema_migrations'][]=['version'=>17,'applied_at'=>gmdate('Y-m-d H:i:s')];
+        $data['schema']=17;
+    }
     if(!is_array($data)||($data['format']??null)!=='cms-snapshot-v1'||($data['schema']??null)!==CMS_SCHEMA_VERSION||!is_array($data['tables']??null)||!is_array($data['files']??null)){throw new InvalidArgumentException('Неподдерживаемый формат или версия схемы.');}
     $tables=$data['tables'];
     if(count($tables)!==count(backup_tables())||array_diff(backup_tables(),array_keys($tables))){throw new InvalidArgumentException('Неполный набор таблиц.');}
