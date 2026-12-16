@@ -13,7 +13,7 @@ h1,h2{line-height:1.2;margin:0 0 16px}
 h1{font-size:clamp(26px,4vw,36px)}
 h2{font-size:20px}
 p{margin:0 0 16px}
-a{color:#175fa8}
+a{color:#175fa8;text-decoration:none}
 .panel,.hero{background:#fff;border:1px solid #dce2e8;border-radius:12px;padding:28px;margin-bottom:20px}
 .hero{padding:48px 32px}
 .eyebrow{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#53687e;margin-bottom:12px}
@@ -188,12 +188,12 @@ pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
 .material-region-sidebar .taxonomy-links h2{font-size:1.05rem}
 .material-region-sidebar .term-row{margin:6px 0}
 .material-region-related{border-top:1px solid #dce2e8;margin-top:28px;padding-top:20px}
-.material-region-related .material-link-line{display:block;margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere;white-space:normal}
-.material-region-related .material-link-line:last-child{margin-bottom:0}
-.material-region-related .material-link-line strong{font-weight:600}
+.material-article .material-link-line{display:block;margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere;white-space:normal}
+.material-article .material-link-line:last-child{margin-bottom:0}
+.material-article .material-link-line strong{font-weight:600}
 .material-region-related .material-incoming{margin-top:20px}
 .material-region-related .material-incoming:first-child{margin-top:0}
-.material-region-related .material-outgoing h2,.material-region-related .material-incoming h2{margin-top:0;margin-bottom:12px}
+.material-classification h2,.material-region-related .material-outgoing h2,.material-region-related .material-incoming h2{margin-top:0;margin-bottom:12px}
 .public-theme .material-region-sidebar,.public-theme .material-region-related{border-color:color-mix(in srgb,var(--cms-text) 18%,var(--cms-surface))}
 @container (max-width:640px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.material-layout.has-material-sidebar{grid-template-columns:minmax(0,1fr)}}
@@ -204,3 +204,6 @@ pre.theme-code{white-space:pre-wrap;overflow-wrap:anywhere}
 .external-source-list{margin:0;padding:0;list-style:none}
 .external-source-list li{margin:0 0 6px;line-height:1.5;overflow-wrap:anywhere}
 .external-source-list li:last-child{margin-bottom:0}
+
+/* Ordinary links are blue without underlining; keyboard focus remains visible. */
+a:focus-visible{outline:2px solid #175fa8;outline-offset:3px}

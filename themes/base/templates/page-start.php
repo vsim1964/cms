@@ -7,7 +7,7 @@ declare(strict_types=1);
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> — <?= e($state['site_name']) ?></title>
 <link rel="stylesheet" href="<?= e(url('assets/css/main.css?v='.CMS_VERSION)) ?>">
-<?php if($themed): ?><link rel="stylesheet" href="<?= e(url('themes/base/style.css')) ?>">
+<?php if($themed): ?><link rel="stylesheet" href="<?= e(url('themes/base/style.css?v='.CMS_VERSION)) ?>">
 <link rel="stylesheet" href="<?= e(url('themes/'.$state['key'].'/style.css')) ?>">
 <link rel="stylesheet" href="<?= e(url('theme-css.php')) ?>"><?php endif; ?>
 <link rel="stylesheet" href="<?= e(url('assets/css/rich-editor.css?v='.CMS_VERSION)) ?>">
