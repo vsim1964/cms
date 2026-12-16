@@ -53,6 +53,17 @@ function theme_registry(): array
     return $themes;
 }
 
+// Adopt the new Postmo defaults for settings which still equal the 3.0.1 defaults.
+ // Explicitly different values and custom CSS remain intact. No database rewrite.
+function theme_postmo_refresh_defaults(array $saved,array $defaults): array
+{
+    $legacy=['background'=>'#f5f6f7','surface'=>'#ffffff','text'=>'#25313b','accent'=>'#c92e42','header'=>'#f5f6f7','header_text'=>'#263746','font'=>'sans','heading_font'=>'sans','font_size'=>16,'site_width'=>1210,'sidebar_width'=>360,'radius'=>4];
+    foreach($legacy as $key=>$value){
+        if(array_key_exists($key,$saved)&&$saved[$key]===$value&&isset($defaults[$key])){$saved[$key]=$defaults[$key];}
+    }
+    return $saved;
+}
+
 function theme_config(string $key): array
 {
     $registry=theme_registry();
@@ -61,7 +72,12 @@ function theme_config(string $key): array
     $stmt->execute([$key]);
     $raw=$stmt->fetchColumn();
     if($raw===false){return $defaults;}
-    try{$data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);return theme_normalize(array_replace($defaults,is_array($data)?$data:[]));}
+    try{
+        $data=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+        $data=is_array($data)?$data:[];
+        if($key==='postmo'&&($data['_postmo_design']??null)!==2){$data=theme_postmo_refresh_defaults($data,$defaults);}
+        return theme_normalize(array_replace($defaults,$data));
+    }
     catch(Throwable $error){error_log('CMS theme settings: '.$key);return $defaults;}
 }
 
@@ -93,6 +109,7 @@ function theme_save(string $key,array $data,string $siteName,string $logo,bool $
 {
     if(!isset(theme_registry()[$key])||!valid_label($siteName)){throw new InvalidArgumentException('Проверьте тему и название сайта (до 160 символов).');}
     $data=theme_normalize($data);
+    if($key==='postmo'){$data['_postmo_design']=2;}
     $pdo=database();$pdo->beginTransaction();
     try{
         $pdo->prepare('INSERT INTO cms_theme_settings(theme_key,config_json) VALUES(?,?) ON DUPLICATE KEY UPDATE config_json=VALUES(config_json)')->execute([$key,json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);

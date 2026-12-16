@@ -51,7 +51,7 @@ function postmo_catalog_rows(string $letter,int $type,int $page): array
     elseif($letter==='other'){$conditions[]="$initial NOT REGEXP '^[А-ЯЁA-Z]$'";}
     elseif($letter!==''){$conditions[]="BINARY $initial=BINARY ?";$args[]=$letter;}
     $offset=(max(1,min(100000,$page))-1)*100;
-    $q=database()->prepare('SELECT m.id,m.title FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types ct ON ct.id=mt.type_id WHERE '.implode(' AND ',$conditions).' ORDER BY m.title,m.id LIMIT 101 OFFSET '.$offset);
+    $q=database()->prepare('SELECT m.id,m.title,ct.label AS type_label FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types ct ON ct.id=mt.type_id WHERE '.implode(' AND ',$conditions).' ORDER BY m.title,m.id LIMIT 101 OFFSET '.$offset);
     $q->execute($args);return $q->fetchAll();
 }
 function postmo_featured_article(int $type,bool $popular): ?array
