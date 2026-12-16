@@ -4,7 +4,7 @@ declare(strict_types=1);
 function bulk_sections(): array
 {
     return [
-        'materials'=>['Материалы','admin/materials.php','materials','cms_materials','title',['publish','draft','delete']],
+        'materials'=>['Материалы','admin/materials.php','materials','cms_materials','title',['publish','review','draft','delete']],
         'types'=>['Типы материалов','admin/types.php','manage_types','cms_content_types','label',['delete']],
         'fields'=>['Поля типа','admin/type-fields.php?id=','manage_types','cms_content_fields','label',['show','hide','delete'],'type_id'],
         'vocabularies'=>['Словари','admin/taxonomy.php','manage_taxonomy','cms_vocabularies','label',['delete']],
@@ -21,7 +21,7 @@ function bulk_sections(): array
 }
 function bulk_actions(): array
 {
-    return ['publish'=>'Опубликовать','draft'=>'Перевести в черновики','delete'=>'Удалить','show'=>'Показывать на сайте',
+    return ['publish'=>'Опубликовать','review'=>'На редактуру','draft'=>'Перевести в черновики','delete'=>'Удалить','show'=>'Показывать на сайте',
         'hide'=>'Скрыть на сайте','attach'=>'Подключить','detach'=>'Отключить словари','enable'=>'Включить',
         'disable'=>'Отключить','block'=>'Заблокировать','unblock'=>'Разблокировать'];
 }
@@ -63,7 +63,7 @@ function bulk_allowed(string $section,string $action,array $row,array $user): bo
     if($section==='users'&&($row['role']??'')!=='member'){return false;}
     if($section==='materials'){
         $type=content_type_for_material((int)$row['id']);
-        return $type&&($action==='delete'?material_permission($user,'delete',$row,(int)$type['id']):material_can_change_status($user,$row,(int)$type['id']));
+        return $type&&($action==='delete'?material_permission($user,'delete',$row,(int)$type['id']):material_can_change_status($user,$row,(int)$type['id'],$action==='publish'?'published':$action));
     }
     return true;
 }
@@ -83,7 +83,7 @@ function bulk_one(string $section,array $c,int $scope,string $action,int $id,arr
     if(!$row||!bulk_allowed($section,$action,$row,$user)){throw new InvalidArgumentException('Запись недоступна или защищена.');}
     if($section==='materials'){
         if($action==='delete'){remove_image(delete_managed_material($id));}
-        else{material_change_status($id,$action==='publish'?'published':'draft');}
+        else{material_change_status($id,$action==='publish'?'published':$action);}
         return;
     }
     if($section==='bindings'){taxonomy_set_binding($scope,$id,$action==='attach');return;}

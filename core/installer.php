@@ -93,12 +93,13 @@ function install_cms(array $db, string $site, string $username, string $password
             $pdo->exec($statement);
             $created[] = $match[1];
         }
+        apply_sql_file($pdo,'016_material_review.sql');
         $pdo->beginTransaction();
         $pdo->prepare('INSERT INTO cms_settings (name, value) VALUES (?, ?)')->execute(['site_name', $site]);
         $pdo->prepare('INSERT INTO cms_users (username, password_hash, role) VALUES (?, ?, ?)')->execute([$username, password_hash($password, PASSWORD_DEFAULT), 'administrator']);
         seed_content_types($pdo);
         seed_roles($pdo);
-        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9), (10), (11), (12), (13), (14), (15)');
+        $pdo->exec('INSERT INTO cms_schema_migrations (version) VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9), (10), (11), (12), (13), (14), (15), (16)');
         $pdo->commit();
 
         $data = "<?php\ndeclare(strict_types=1);\nreturn " . var_export(['database' => $db], true) . ";\n";

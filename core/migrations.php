@@ -106,6 +106,11 @@ function update_schema(PDO $pdo): void
         if($version===14){
             apply_sql_file($pdo,'015_material_views.sql');
             $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(15)');
+            $version=15;
+        }
+        if($version===15){
+            apply_sql_file($pdo,'016_material_review.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(16)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

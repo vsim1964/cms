@@ -38,7 +38,7 @@ function material_json_decode(string $raw,string $today): array
         $title=$r['title']??null;$body=$r['body']??null;$date=$r['material_date']??$today;
         $format=$r['body_format']??'html';$status=$r['status']??'draft';
         if(!is_string($title)||!is_string($body)||!is_string($date)||!valid_material_date($date)||
-           !in_array($format,['html','text'],true)||!in_array($status,['draft','published'],true)||
+           !in_array($format,['html','text'],true)||!isset(material_statuses()[is_string($status)?$status:''])||
            !preg_match('/\A.{1,255}\z/us',trim($title))||strlen($body)>rich_limit()||str_contains($body,"\0")||str_contains($title,"\0")){
             throw new InvalidArgumentException('Проверьте заголовок, текст, формат и дату: '.$key);
         }

@@ -18,6 +18,11 @@ function valid_material_date(string $value): bool
     return (int) $parts[1] >= 1000 && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
 }
 
+function material_statuses(): array
+{
+    return ['draft'=>'Черновик','review'=>'Редактура','published'=>'Опубликовано'];
+}
+
 function validate_material(array $data): array
 {
     $errors = [];
@@ -30,7 +35,7 @@ function validate_material(array $data): array
     if (!valid_material_date($data['material_date'])) {
         $errors[] = 'Введите корректную дату.';
     }
-    if (!in_array($data['status'], ['draft', 'published'], true)) {
+    if (!in_array($data['status'], ['draft', 'review', 'published'], true)) {
         $errors[] = 'Некорректный статус.';
     }
     return $errors;
@@ -47,11 +52,11 @@ function material_list(bool $publishedOnly = false, int $page = 1, string $filte
 {
     $conditions=[];
     if($publishedOnly){$conditions[]="m.status = 'published'";}
-    elseif(in_array($filter,['draft','published'],true)){$conditions[]='m.status = :status';}
+    elseif(in_array($filter,['draft','review','published'],true)){$conditions[]='m.status = :status';}
     if($typeId){$conditions[]='t.id = :type';}
     $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
     $stmt=database()->prepare('SELECT m.id,m.title,m.material_date,m.status,m.image_name,LEFT(m.body,360) AS excerpt,t.label AS type_label,t.id AS type_id FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types t ON t.id=mt.type_id'.$where.' ORDER BY m.material_date DESC,m.id DESC LIMIT 21 OFFSET :offset');
-    if(!$publishedOnly&&in_array($filter,['draft','published'],true)){$stmt->bindValue(':status',$filter);}
+    if(!$publishedOnly&&in_array($filter,['draft','review','published'],true)){$stmt->bindValue(':status',$filter);}
     if($typeId){$stmt->bindValue(':type',$typeId,PDO::PARAM_INT);}
     $stmt->bindValue(':offset', (max(1, min($page, 100000)) - 1) * 20, PDO::PARAM_INT);
     $stmt->execute();
@@ -81,7 +86,7 @@ function managed_material_list(array $user,int $page,string $filter='',int $type
 {
     [$condition,$params]=material_access_sql($user);
     $conditions=[$condition];
-    if(in_array($filter,['draft','published'],true)){$conditions[]='m.status=?';$params[]=$filter;}
+    if(in_array($filter,['draft','review','published'],true)){$conditions[]='m.status=?';$params[]=$filter;}
     if($typeId){$conditions[]='t.id=?';$params[]=$typeId;}
     $offset=(max(1,min(100000,$page))-1)*20;
     $stmt=database()->prepare('SELECT m.id,m.title,m.material_date,m.status,m.author_id,u.username,t.label AS type_label,t.id AS type_id FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types t ON t.id=mt.type_id JOIN cms_users u ON u.id=m.author_id WHERE '.implode(' AND ',$conditions).' ORDER BY m.material_date DESC,m.id DESC LIMIT 21 OFFSET '.$offset);
@@ -101,9 +106,10 @@ function delete_managed_material(int $id): ?string
 }
 
 
-function material_can_change_status(?array $user,array $row,int $typeId): bool
+function material_can_change_status(?array $user,array $row,int $typeId,string $target='published'): bool
 {
-    return $typeId>0&&material_permission($user,'edit',$row,$typeId)&&has_permission($user,'publish',$typeId);
+    return isset(material_statuses()[$target])&&$typeId>0&&material_permission($user,'edit',$row,$typeId)
+        &&($target!=='published'||has_permission($user,'publish',$typeId));
 }
 
 function material_display_path(int $id,string $status): string
@@ -114,7 +120,7 @@ function material_display_path(int $id,string $status): string
 // Change only publication status. Never rewrite text, images, fields or relations.
 function material_change_status(int $id,string $target): void
 {
-    if(!in_array($target,['draft','published'],true)){throw new InvalidArgumentException('Некорректный статус.');}
+    if(!in_array($target,['draft','review','published'],true)){throw new InvalidArgumentException('Некорректный статус.');}
     $type=content_type_for_material($id);
     if(!$type){throw new OutOfBoundsException('Материал не найден.');}
     $typeId=(int)$type['id'];
@@ -127,7 +133,7 @@ function material_change_status(int $id,string $target): void
         $q->execute([$id]);if((int)$q->fetchColumn()!==$typeId){throw new OutOfBoundsException('Материал не найден.');}
         $q=$pdo->prepare('SELECT * FROM cms_materials WHERE id=? FOR UPDATE');$q->execute([$id]);$row=$q->fetch();
         if(!$row){throw new OutOfBoundsException('Материал не найден.');}
-        if(!material_can_change_status(current_user(),$row,$typeId)){throw new DomainException('Нет разрешения на смену статуса.');}
+        if(!material_can_change_status(current_user(),$row,$typeId,$target)){throw new DomainException('Нет разрешения на смену статуса.');}
         if($row['status']!==$target){
             if($target==='published'){
                 $errors=validate_material($row);

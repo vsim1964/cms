@@ -47,6 +47,7 @@ check(material_id('-1') === 0 && material_id(['1']) === 0, 'invalid ids');
 $valid = ['title'=>'История','body'=>'Текст','material_date'=>'2026-12-14','status'=>'draft'];
 check(validate_material($valid) === [], 'valid material');
 check(count(validate_material(array_replace($valid, ['status'=>'other']))) === 1, 'invalid status');
+check(validate_material(array_replace($valid,['status'=>'review']))===[],'review status valid');
 check(validate_material(array_replace($valid, ['body'=>''])) === [], 'optional body');
 check(count(validate_material(array_replace($valid, ['title'=>str_repeat('я',256)]))) === 1, 'long title');
 check(image_path('../secret.php') === null, 'reject unsafe image path');
@@ -210,6 +211,12 @@ check(material_can_change_status($statusAdmin,$statusDraft,1)&&material_can_chan
 check(!material_can_change_status(null,$statusPublished,1)&&!material_can_change_status($statusAuthor,$statusDraft,1)&&!material_can_change_status($statusPublisher,$statusDraft,1),'status requires edit and publish');
 check(material_can_change_status($statusEditor,$statusDraft,1)&&material_can_change_status($statusEditor,$statusPublished,1),'editor own status');
 check(!material_can_change_status($statusEditor,['author_id'=>3,'status'=>'draft'],1),'cannot publish another author without edit permission');
+check(material_can_change_status($statusAuthor,$statusDraft,1,'review'),'author can submit to review');
+$statusReview=array_replace($statusDraft,['status'=>'review']);
+check(material_can_change_status($statusAuthor,$statusReview,1,'draft')&&!material_can_change_status($statusAuthor,$statusReview,1,'published'),'author can return review but cannot publish');
+check(!material_can_read(null,$statusReview,1)&&material_can_change_status($statusEditor,$statusReview,1,'published'),'review private and editor can publish');
+check(!material_can_change_status($statusAuthor,$statusPublished,1,'review'),'published protection retained');
+check(material_display_path(7,'review')==='admin/material-preview.php?id=7','review destination');
 check(material_display_path(7,'draft')==='admin/material-preview.php?id=7'&&material_display_path(7,'published')==='material.php?id=7','status destination');
 if(class_exists('DOMDocument')){
     $testImage='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';

@@ -40,7 +40,7 @@ try {
                 'material_date'=>post_string('material_date'),
                 'status'=>post_string('status'),
             ];
-            if(!$canPublish&&$data['status']!=='draft'){access_denied();}
+            if(!$canPublish&&$data['status']==='published'){access_denied();}
             if(post_string('rich_mode')==='1'){
                 try{
                     if(!is_string($_POST['rich_html']??null)){throw new InvalidArgumentException('Текст редактора не передан.');}
@@ -98,7 +98,7 @@ page_start($id ? 'Редактирование материала' : 'Новый
 <label for="title">Заголовок</label><input id="title" name="title" required maxlength="255" value="<?= e($data['title']) ?>">
 <?php render_rich_editor($data['body'],$richHtml); ?>
 <div class="fields"><div><label for="material_date">Дата материала</label><input id="material_date" name="material_date" type="date" required value="<?= e($data['material_date']) ?>"></div>
-<div><label for="status">Статус</label><select id="status" name="status"><option value="draft" <?= $data['status']==='draft'?'selected':'' ?>>Черновик</option><?php if($canPublish): ?><option value="published" <?= $data['status']==='published'?'selected':'' ?>>Опубликован</option><?php endif; ?></select></div></div>
+<div><label for="status">Статус</label><select id="status" name="status"><?php foreach(material_statuses() as $status=>$label): if($status==='published'&&!$canPublish){continue;} ?><option value="<?= e($status) ?>" <?= $data['status']===$status?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></div></div>
 <label for="image">Основное изображение</label>
 <?php if ($oldImage): ?><img class="image-preview" src="<?= e(url('image.php?id='.$id)) ?>" alt=""><label class="checkbox-label"><input type="checkbox" name="remove_image" value="1"> Удалить текущее изображение</label><?php endif; ?>
 <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">

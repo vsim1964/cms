@@ -54,6 +54,7 @@ th{font-size:14px;color:#53687e;background:#f4f6f8}
 .actions{min-width:160px}
 .actions a{display:inline-block;margin-right:8px}
 .status{display:inline-block;font-size:13px;border-radius:5px;padding:3px 8px;background:#e9edf2}
+.status.review{background:#fff0d6;color:#785111}
 .status.published{background:#e3f1e8;color:#255c38}
 .danger-link{color:#a42b35}
 .danger{background:#a42b35}.danger:hover{background:#83232b}
