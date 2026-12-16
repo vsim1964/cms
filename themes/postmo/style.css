@@ -112,3 +112,18 @@ html.postmo-map-open{overflow:hidden}
 .theme-postmo .material-region-sidebar .postmo-glossary{margin-top:18px;box-shadow:none}
 
 .theme-postmo .postmo-author-byline{font-size:15px;font-weight:600;color:var(--cms-text);margin:0 0 8px}
+
+/* Footer reproduced from the original Postmo site's footer partial and styles. */
+.theme-postmo .postmo-footer{background:#333;color:#fff;padding:2rem 0;margin-top:2rem;flex-shrink:0}
+.theme-postmo .postmo-footer-content{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2rem}
+.theme-postmo .postmo-footer-section{flex:1;min-width:min(200px,100%);overflow-wrap:anywhere}
+.theme-postmo .postmo-footer-section h2{font-size:1.25rem;margin:0 0 1rem;color:#fff}
+.theme-postmo .postmo-footer-section p{color:#ccc;margin:.5rem 0}
+.theme-postmo .postmo-footer-social{display:flex;flex-wrap:wrap;gap:1rem}
+.public-theme.theme-postmo .postmo-footer a:not(.button){color:#fff;text-decoration:none}
+.public-theme.theme-postmo .postmo-footer a:not(.button):hover{text-decoration:underline}
+.public-theme.theme-postmo .postmo-footer a:focus-visible{outline-color:#fff}
+.theme-postmo .postmo-footer-bottom{margin-top:2rem;padding-top:1rem;border-top:1px solid #444;text-align:center;color:#ccc}
+.theme-postmo .postmo-footer-bottom p{margin:0 0 1rem;overflow-wrap:anywhere}
+.theme-postmo .postmo-footer-bottom p:last-child{margin-bottom:0}
+@media(max-width:520px){.theme-postmo .postmo-footer-content{flex-direction:column;gap:1.5rem}}
