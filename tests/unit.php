@@ -55,6 +55,9 @@ check(validate_material(array_replace($valid,['status'=>'review']))===[],'review
 check(validate_material(array_replace($valid, ['body'=>''])) === [], 'optional body');
 check(count(validate_material(array_replace($valid, ['title'=>str_repeat('я',256)]))) === 1, 'long title');
 check(image_path('../secret.php') === null, 'reject unsafe image path');
+check(theme_favicon_path('')===''&&theme_favicon_path('../secret.php')==='', 'no favicon for empty or invalid logo');
+$logoA=str_repeat('a',32).'.png';$logoB=str_repeat('b',32).'.png';
+check(str_starts_with(theme_favicon_path($logoA),'logo.php?v=')&&theme_favicon_path($logoA)!==theme_favicon_path($logoB),'favicon version changes with logo');
 check(image_path(str_repeat('a',32).'.png') !== null, 'safe image path');
 check(type_conversion_compatible(['field_type'=>'textarea'],['kind'=>'text']),'conversion text to textarea');
 check(type_conversion_compatible(['field_type'=>'decimal'],['kind'=>'integer']),'conversion integer to decimal');

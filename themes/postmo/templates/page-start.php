@@ -20,6 +20,7 @@ $GLOBALS['cms_page_layout']['regions']=$regions;
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> — <?= e($state['site_name']) ?></title>
+<?php render_site_favicon($state['logo']); ?>
 <link rel="stylesheet" href="<?= e(url('assets/css/main.css?v='.CMS_VERSION)) ?>">
 <link rel="stylesheet" href="<?= e(url('themes/base/style.css?v='.CMS_VERSION)) ?>">
 <link rel="stylesheet" href="<?= e(url('themes/postmo/style.css?v='.CMS_VERSION)) ?>">

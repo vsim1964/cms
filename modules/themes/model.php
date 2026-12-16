@@ -114,6 +114,21 @@ function theme_public_state(): array
     return $state;
 }
 
+// A new uploaded logo has a new filename; its fingerprint invalidates cached tab icons.
+function theme_favicon_path(string $logo): string
+{
+    if($logo===''||!image_path($logo)){return '';}
+    return 'logo.php?v='.substr(hash('sha256',$logo),0,16);
+}
+
+function render_site_favicon(string $logo): void
+{
+    $path=theme_favicon_path($logo);
+    if($path!==''){
+        echo '<link rel="icon" href="'.e(url($path)).'">'."\n";
+    }
+}
+
 function theme_setting_set(PDO $pdo,string $key,string $value): void
 {
     $pdo->prepare('INSERT INTO cms_settings(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)')->execute([$key,$value]);
