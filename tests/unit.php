@@ -11,6 +11,7 @@ require __DIR__ . '/../modules/materials/svg.php';
 require __DIR__ . '/../modules/materials/rich.php';
 const CMS_ROOT = __DIR__ . '/..';
 require __DIR__ . '/../modules/types/model.php';
+require __DIR__ . '/../modules/types/conversion.php';
 require __DIR__ . '/../modules/taxonomy/model.php';
 require __DIR__ . '/../modules/views/model.php';
 require __DIR__ . '/../modules/references/model.php';
@@ -52,6 +53,13 @@ check(validate_material(array_replace($valid, ['body'=>''])) === [], 'optional b
 check(count(validate_material(array_replace($valid, ['title'=>str_repeat('я',256)]))) === 1, 'long title');
 check(image_path('../secret.php') === null, 'reject unsafe image path');
 check(image_path(str_repeat('a',32).'.png') !== null, 'safe image path');
+check(type_conversion_compatible(['field_type'=>'textarea'],['kind'=>'text']),'conversion text to textarea');
+check(type_conversion_compatible(['field_type'=>'decimal'],['kind'=>'integer']),'conversion integer to decimal');
+check(!type_conversion_compatible(['field_type'=>'date'],['kind'=>'text']),'conversion incompatible kinds');
+$conversionField=['id'=>81,'machine_name'=>'summary','label'=>'Summary','field_type'=>'text','required_flag'=>0,'options_json'=>'[]'];
+check(type_conversion_prefill([$conversionField],['fields'=>['summary'=>['kind'=>'text','value'=>'Current']]],['fields'=>['summary'=>['kind'=>'text','value'=>'Archived']]],1)===[81=>'Current'],'conversion current value priority');
+check(type_conversion_prefill([$conversionField],['fields'=>[]],['fields'=>['summary'=>['kind'=>'textarea','value'=>'Archived']]],1)===[81=>'Archived'],'conversion restores target value');
+check(type_conversion_prefill([$conversionField],['fields'=>['summary'=>['kind'=>'textarea','value'=>"a\nb"]]],[],1)===[],'conversion rejects invalid value');
 check(valid_machine_name('book_1') && !valid_machine_name('Книга') && !valid_machine_name('1book'), 'machine names');
 check(parse_field_options("История\nФилософия\nИстория")===['История','Философия'], 'select options');
 $f=['id'=>1,'label'=>'Год','field_type'=>'integer','required_flag'=>1,'options_json'=>'[]'];
@@ -138,7 +146,7 @@ check(valid_alias('library/books_2026')&&!valid_alias('admin/books')&&!valid_ali
 check(valid_external_link('https://example.org/a')&&!valid_external_link('javascript:alert(1)')&&!valid_external_link('file:///tmp/x'),'external link validation');
 $items=[['id'=>1,'parent_id'=>null],['id'=>2,'parent_id'=>1],['id'=>3,'parent_id'=>2]];
 check(menu_valid_parent($items,3,1)&&!menu_valid_parent($items,1,3)&&!menu_valid_parent($items,1,99),'menu cycle prevention');
-check(count(backup_tables())===27&&count(array_unique(backup_tables()))===27,'backup table allowlist');
+check(count(backup_tables())===31&&count(array_unique(backup_tables()))===31,'backup table allowlist');
 $ordered=backup_parent_order([['id'=>2,'vocabulary_id'=>1,'parent_id'=>1],['id'=>1,'vocabulary_id'=>1,'parent_id'=>null]],'vocabulary_id');
 check(array_column($ordered,'id')===[1,2],'restore parent order');
 try{backup_parent_order([['id'=>1,'menu_id'=>1,'parent_id'=>2],['id'=>2,'menu_id'=>1,'parent_id'=>1]],'menu_id');check(false,'cyclic backup accepted');}catch(InvalidArgumentException $e){check(true,'cyclic backup rejected');}

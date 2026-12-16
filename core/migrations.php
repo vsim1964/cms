@@ -130,6 +130,11 @@ function update_schema(PDO $pdo): void
                 $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(18)');
                 $pdo->commit();
             }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
+            $version=18;
+        }
+        if($version===18){
+            apply_sql_file($pdo,'019_material_type_history.sql');
+            $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(19)');
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');
