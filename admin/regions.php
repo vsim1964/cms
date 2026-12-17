@@ -19,7 +19,7 @@ page_start('Регионы страниц',true);
 ?>
 <div class="admin-header"><div><p><a href="<?= e(url('admin/blocks.php')) ?>">Блоки и регионы</a></p><h1>Регионы страниц</h1></div></div>
 <section class="panel">
-<p>Регион — именованная область размещения блоков. Выберите тип страницы, чтобы увидеть его доступные регионы. Состав и порядок блоков настраиваются отдельно.</p>
+<p>Регион — именованная область размещения блоков. Здесь показаны прежние размещения штатного шаблона. Для опубликованной компоновки используется собственный набор размещений.</p><p><a href="<?= e(url('admin/layout.php?scope='.$scope)) ?>">Конструктор компоновки выбранного типа</a></p>
 <form method="get" class="filterbar"><label for="scope">Тип страницы</label><select name="scope" id="scope"><?php foreach($types as $key=>$label): ?><option value="<?= e($key) ?>"<?= $scope===$key?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select><button>Показать</button></form>
 <p>Доступно регионов: <strong><?= count($available) ?></strong>. Пустые боковые колонки не занимают место. Встроенное содержимое темы пока не считается настроенным блоком.</p>
 <div class="region-overview" aria-label="Схема внешних регионов">

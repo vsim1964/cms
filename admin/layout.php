@@ -14,6 +14,10 @@ try{
         verify_csrf();$action=post_string('action');
         try{
             if($action==='disable'){theme_setting_set(database(),layout_key($scope,'active'),'');redirect($back.'&saved=1');}
+            if($action==='restore_draft'){
+                $published=layout_decode($settings[layout_key($scope,'active')]??'');
+                layout_save(database(),$scope,'draft',$published);redirect($back.'&saved=1');
+            }
             if($action==='preset'){
                 $pdo=database();$pdo->beginTransaction();
                 try{$draft=layout_preset($scope,$library);layout_save($pdo,$scope,'draft',$draft);$pdo->commit();}
@@ -47,9 +51,9 @@ page_start('Конструктор компоновок',true);
 <?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
 <?php if($error): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <section class="panel"><form method="get" class="filterbar"><label for="scope">Тип страницы</label><select id="scope" name="scope"><?php foreach($types as $k=>$label): ?><option value="<?= e($k) ?>"<?= $scope===$k?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select><button>Открыть</button></form>
-<p>Публичная версия: <strong><?= $active?'Опубликованная компоновка':'Штатный шаблон' ?></strong>. Черновик не меняет публичный сайт.</p>
+<p>Публичная версия: <strong><?= $active?'Опубликованная компоновка':'Штатный шаблон' ?></strong>. Черновик не меняет размещения на публичном сайте. Изменения содержимого общих блоков в библиотеке действуют сразу на все их размещения.</p>
 <p>При публикации новый набор размещений заменяет прежние внешние регионы, встроенные шапку, навигацию и подвал темы. В режиме основного содержимого сохраняется штатный вывод самого объекта или выборки. Старые размещения не удаляются.</p>
-<form method="post"><?= csrf_field() ?><div class="form-actions"><button class="secondary" name="action" value="preset">Создать начальную компоновку</button><?php if($active): ?><button class="secondary" name="action" value="disable">Вернуть штатный шаблон</button><?php endif; ?></div></form>
+<form method="post"><?= csrf_field() ?><div class="form-actions"><button class="secondary" name="action" value="preset">Создать начальную компоновку</button><?php if($active): ?><button class="secondary" name="action" value="restore_draft">Восстановить черновик из опубликованной версии</button><button class="secondary" name="action" value="disable">Вернуть штатный шаблон</button><?php endif; ?></div></form>
 <p class="muted">Начальная компоновка заменяет только черновик, создаёт недостающие блоки в библиотеке и не воспроизводит все специальные элементы Postmo.</p></section>
 <form method="post" id="layout-editor"><?= csrf_field() ?>
 <section class="panel"><h2><?= e($types[$scope]) ?> — черновик</h2><label for="mode">Режим содержимого</label><select id="mode" name="mode"><?php foreach($modes as $k=>$label): ?><option value="<?= e($k) ?>"<?= $draft['mode']===$k?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select>

@@ -9,4 +9,4 @@ try{
 }catch(Throwable $error){unavailable($error);}
 page_start('Удаление блока',true);
 ?>
-<section class="panel narrow"><h1>Удалить «<?= e($row['label']) ?>»?</h1><p>Будет удалён блок из библиотеки и все его размещения. Исходные материалы, словари и представления сохранятся.</p><form method="post"><?= csrf_field() ?><div class="form-actions"><button class="danger">Удалить</button><a href="<?= e(url('admin/block-library.php')) ?>">Отмена</a></div></form></section><?php page_end(); ?>
+<section class="panel narrow"><h1>Удалить «<?= e($row['label']) ?>»?</h1><p>Будет удалён блок из библиотеки и все его обычные размещения. Если блок используется в компоновке, удаление запрещено. Исходные материалы, словари и представления сохранятся.</p><form method="post"><?= csrf_field() ?><div class="form-actions"><button class="danger">Удалить</button><a href="<?= e(url('admin/block-library.php')) ?>">Отмена</a></div></form></section><?php page_end(); ?>

@@ -20,3 +20,7 @@ foreach(page_registry() as $scope=>$def){verify_layout(isset(layout_modes($scope
 try{layout_validate_active('material',array_replace($d,['items'=>[$d['items'][0]]]),$library);verify_layout(false,'missing required block');}catch(InvalidArgumentException $e){verify_layout(true,'missing required block rejected');}
 try{layout_normalize('search','native',$raw,$library);verify_layout(false,'wrong context');}catch(InvalidArgumentException $e){verify_layout(true,'wrong context rejected');}
 $raw[2]['remove']='1';verify_layout(count(layout_normalize('material','blocks',$raw,$library)['items'])===2,'remove placement only');
+
+verify_layout(layout_render_complete('material',['material_title'=>1,'material_text'=>1]),'mandatory content rendered');
+verify_layout(!layout_render_complete('material',['material_title'=>1]),'failed renderer requires fallback');
+verify_layout(!layout_render_complete('material',['material_title'=>2,'material_text'=>1]),'duplicate mandatory renderer requires fallback');

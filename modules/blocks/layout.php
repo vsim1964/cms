@@ -69,6 +69,13 @@ function layout_validate_active(string $scope,array $layout,array $library): voi
         }
     }
 }
+function layout_render_complete(string $scope,array $rendered): bool
+{
+    $required=layout_required($scope);
+    if(!$required){return false;}
+    foreach($required as $kind){if(($rendered[$kind]??0)!==1){return false;}}
+    return true;
+}
 function layout_save(PDO $pdo,string $scope,string $stage,array $layout): void
 {
     theme_setting_set($pdo,layout_key($scope,$stage),json_encode($layout,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
@@ -117,8 +124,9 @@ function layout_preset(string $scope,array $library): array
 function layout_resolve(array $context): ?array
 {
     $scope=$context['scope']??'';
-    if(!isset(page_registry()[$scope])||!materials_ready()){return null;}
+    if(!is_string($scope)||!isset(page_registry()[$scope])){return null;}
     try{
+        if(!materials_ready()){return null;}
         $json=site_settings()[layout_key($scope,'active')]??'';
         if($json===''){return null;}
         $layout=layout_decode($json);$library=block_library_list();

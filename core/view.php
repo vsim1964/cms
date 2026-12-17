@@ -11,13 +11,12 @@ function page_start(string $title,bool $admin=false,array $context=[]): void
     $layout=$themed?layout_resolve($context):null;
     if($layout!==null){
         $context['layout_mode']=$layout['mode'];
-        $regions=prepare_public_regions($context,$layout['rows']);
-        // A failed required renderer must not make the main content disappear.
-        if($layout['mode']==='blocks'){
-            $required=layout_required($context['scope']);
-            // All mandatory renderers are counted before the wrapper is emitted.
-            $source=$context['source']??[];
-            if(!$required||!block_context_available($required[0],$context)||!is_array($source['row']??null)){$layout=null;}
+        $renderedKinds=[];
+        $regions=prepare_public_regions($context,$layout['rows'],$renderedKinds);
+        // Never replace the native content if a mandatory renderer produced no output.
+        if($layout['mode']==='blocks'&&!layout_render_complete($context['scope'],$renderedKinds)){
+            error_log('CMS layout fallback: mandatory content unavailable');
+            $layout=null;
         }
         if($layout!==null){
             $columns=region_columns($regions);

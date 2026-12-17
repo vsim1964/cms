@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Build region contents before the outer layout is emitted. A broken block
 // never prevents the main page from being displayed.
-function prepare_public_regions(array $context,?array $placements=null): array
+function prepare_public_regions(array $context,?array $placements=null,?array &$renderedKinds=null): array
 {
     $regions=region_empty_map($context);
     if(!$context||!installed()){return $regions;}
@@ -45,6 +45,7 @@ function prepare_public_regions(array $context,?array $placements=null): array
             ob_start();
             require theme_template('block');
             $regions[$block['region']].=(string)ob_get_clean();
+            if($renderedKinds!==null){$renderedKinds[$block['kind']]=($renderedKinds[$block['kind']]??0)+1;}
         }catch(Throwable $error){
             while(ob_get_level()>$level){ob_end_clean();}
             error_log('CMS block '.(int)$block['id'].': '.get_class($error));
