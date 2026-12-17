@@ -9,6 +9,6 @@ try{
  $children=array_filter(vocabulary_terms((int)$term['vocabulary_id']),fn($t)=>(int)($t['parent_id']??0)===$id);
  $parent=$term['parent_id']?taxonomy_term((int)$term['parent_id']):null;
 }catch(Throwable $error){unavailable($error);}
-page_start($term['label'],false,page_target_context('term',(int)$term['id']));
+page_start($term['label'],false,page_target_context('term',(int)$term['id'])+['source'=>['kind'=>'term','row'=>$term,'children'=>$children,'parent'=>$parent,'materials'=>$rows,'page'=>$page]]);
 require theme_template('term');
 page_end();

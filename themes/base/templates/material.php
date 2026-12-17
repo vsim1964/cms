@@ -2,12 +2,7 @@
 declare(strict_types=1);
 $articleRegions=$GLOBALS['cms_page_layout']['regions']??[];
 $sidebarImage=material_sidebar_image((int)$row['id']);
-$info=[];$links=[];$subtitle='';
-foreach($fields as $field){
-    if(($field['machine_name']??'')==='subtitle'&&in_array($field['field_type'],['text','textarea'],true)){$subtitle=$field['field_value'];continue;}
-    if($field['field_type']==='entity_reference'||($field['machine_name']??'')==='see_also'){$links[]=$field;}
-    else{$info[]=$field;}
-}
+$parts=context_material_fields($fields);$info=$parts['info'];$links=$parts['links'];$subtitle=$parts['subtitle'];
 $hasSidebar=$sidebarImage!==null||$info||!empty($articleRegions['material_sidebar'])||!empty($articleRegions['material_search'])||!empty($articleRegions['material_glossary']);
 ?><?php if(($GLOBALS['cms_render_theme']??'')!=='postmo'): ?><p><a href="<?= e(url()) ?>">Все материалы</a></p><?php endif; ?>
 <article class="panel article material-article">

@@ -12,7 +12,7 @@ try{
         $region=$_GET['region']??'';if(is_string($region)&&isset($regions[$region])){$data['region']=$region;}
         $scope=$_GET['scope']??'all';if(is_string($scope)&&region_scope_compatible($data['region'],$scope)){$data['page_scope']=$scope;}
         $data['weight']=block_next_weight($data['region']);$source=$blockId?block_find($blockId):null;
-        if($source){$data['show_title']=$source['show_title'];}
+        if($source){$data['show_title']=$source['show_title'];if(!isset($_GET['scope'])&&block_context_kind($source['kind'])!==null){$data['page_scope']=block_context_kind($source['kind']);}}
     }
     if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
         verify_csrf();
@@ -40,7 +40,7 @@ page_start($id?'Настройка размещения':'Разместить �
 <label for="weight">Порядок в регионе</label><input id="weight" name="weight" type="number" min="-10000" max="10000" required value="<?= e($data['weight']) ?>">
 <label class="checkbox-label"><input type="checkbox" id="placement-show-title" name="show_title" value="1"<?= $data['show_title']?' checked':'' ?>> Показывать название блока в этом размещении</label>
 <label class="checkbox-label"><input type="checkbox" name="enabled" value="1"<?= $data['enabled']?' checked':'' ?>> Размещение включено</label></section>
-<section class="panel"><h2>Область видимости</h2>
+<section class="panel"><h2>Область видимости</h2><p class="muted">Контекстные блоки выводятся только при наличии соответствующего объекта; «Все публичные страницы» не отменяет это ограничение. Материал на главной также предоставляет контекст материала.</p>
 <label for="page_scope">Тип страницы</label><select id="page_scope" name="page_scope"><?php foreach($scopes as $k=>$label): ?><option value="<?= e($k) ?>"<?= $data['page_scope']===$k?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select>
 <label for="page_key">Конкретная страница (необязательно)</label><input id="page_key" name="page_key" maxlength="64" value="<?= e($data['page_key']) ?>"><small>ID материала, словаря, термина или типа материала для раздела; системное имя представления.</small>
 <label for="material_type_id">Ограничение по типу материала</label><select id="material_type_id" name="material_type_id"><option value="">— Без ограничения —</option><?php foreach($types as $type): ?><option value="<?= e($type['id']) ?>"<?= (int)$data['material_type_id']===(int)$type['id']?' selected':'' ?>><?= e($type['label']) ?></option><?php endforeach; ?></select></section>

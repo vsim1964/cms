@@ -22,7 +22,49 @@ function block_registry(): array
         'views_link'=>['label'=>'Каталог представлений (ссылка)','category'=>'Системные'],
         'site_footer'=>['label'=>'Название сайта и год','category'=>'Системные'],
         'menu'=>['label'=>'Меню','category'=>'Источники данных'],
+        'material_title'=>['label'=>'Заголовок материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_subtitle'=>['label'=>'Подзаголовок материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_text'=>['label'=>'Текст материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_image'=>['label'=>'Основное изображение материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_sidebar_image'=>['label'=>'Дополнительное изображение материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_fields'=>['label'=>'Публичные поля материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_terms'=>['label'=>'Классификация материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_outgoing'=>['label'=>'Прямые связи материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_incoming'=>['label'=>'Обратные связи материала','category'=>'Контекстные: материал','context'=>'material'],
+        'material_metadata'=>['label'=>'Тип и дата материала','category'=>'Контекстные: материал','context'=>'material'],
+        'vocabulary_title'=>['label'=>'Название словаря','category'=>'Контекстные: словарь','context'=>'vocabulary'],
+        'vocabulary_description'=>['label'=>'Описание словаря','category'=>'Контекстные: словарь','context'=>'vocabulary'],
+        'vocabulary_terms'=>['label'=>'Дерево терминов словаря','category'=>'Контекстные: словарь','context'=>'vocabulary'],
+        'term_title'=>['label'=>'Название термина','category'=>'Контекстные: термин','context'=>'term'],
+        'term_description'=>['label'=>'Описание термина','category'=>'Контекстные: термин','context'=>'term'],
+        'term_children'=>['label'=>'Дочерние термины','category'=>'Контекстные: термин','context'=>'term'],
+        'term_path'=>['label'=>'Навигационная цепочка термина','category'=>'Контекстные: термин','context'=>'term'],
+        'term_materials'=>['label'=>'Материалы текущего термина','category'=>'Контекстные: термин','context'=>'term'],
     ];
+}
+function block_categories(): array
+{
+    return ['Системные','Пользовательские','Источники данных','Контекстные: материал','Контекстные: словарь','Контекстные: термин'];
+}
+function block_context_kind(string $kind): ?string
+{
+    return block_registry()[$kind]['context']??null;
+}
+function block_context_scope_compatible(string $kind,string $scope): bool
+{
+    $required=block_context_kind($kind);
+    return $required===null||$scope==='all'||$scope===$required||($required==='material'&&$scope==='home');
+}
+function block_context_available(string $kind,array $context): bool
+{
+    $required=block_context_kind($kind);
+    if($required===null){return true;}
+    $source=$context['source']??null;
+    if(!is_array($source)||($source['kind']??null)!==$required||!is_array($source['row']??null)){return false;}
+    $row=$source['row'];$id=(int)($row['id']??0);$scope=$context['scope']??'';
+    if($id<1||($required==='material'&&($row['status']??null)!=='published')){return false;}
+    if($scope==='home'){return $required==='material'&&!empty($context['material_page']);}
+    return $scope===$required&&(string)$id===(string)($context['key']??'');
 }
 function block_kinds(): array
 {
@@ -72,7 +114,7 @@ function block_next_weight(string $region): int
 function block_matches(array $block,array $context): bool
 {
     if(!$block['enabled']||!($block['block_enabled']??1)||!isset($context['scope'])||$context['scope']==='all'||!isset(block_scopes()[$context['scope']])){return false;}
-    if(!region_available($block['region'],$context)){return false;}
+    if(!region_available($block['region'],$context)||!block_context_available((string)($block['kind']??''),$context)){return false;}
     if($block['page_scope']!=='all'&&$block['page_scope']!==$context['scope']){return false;}
     if($block['page_key']!==''&&(string)($context['key']??'')!==$block['page_key']){return false;}
     if($block['material_type_id']!==null&&($context['scope']!=='material'||(int)($context['type_id']??0)!==(int)$block['material_type_id'])){return false;}
@@ -160,6 +202,8 @@ function placement_normalize(array $raw,array $types): array
 }
 function placement_save(int $id,int $blockId,array $data): int
 {
+    $block=block_find($blockId);
+    if(!$block||!block_context_scope_compatible($block['kind'],$data['page_scope'])){throw new InvalidArgumentException('Контекст блока несовместим с выбранным типом страницы.');}
     $keys=array_keys(placement_defaults());$values=array_map(fn($key)=>$data[$key],$keys);$pdo=database();
     if($id){
         $values[]=$id;$values[]=$blockId;

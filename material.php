@@ -16,7 +16,9 @@ try {
 } catch (Throwable $error) {
     unavailable($error);
 }
-page_start($row['title'],false,!empty($GLOBALS['cms_home_dispatch'])?page_target_context('home')+['material_page'=>true]:page_target_context('material',(int)$row['id'])+['type_id'=>(int)($type['id']??0)]);
+$context=!empty($GLOBALS['cms_home_dispatch'])?page_target_context('home')+['material_page'=>true]:page_target_context('material',(int)$row['id'])+['type_id'=>(int)($type['id']??0)];
+$context['source']=['kind'=>'material','row'=>$row,'type'=>$type,'fields'=>$fields,'terms'=>$terms,'related'=>$related,'related_page'=>$relatedPage];
+page_start($row['title'],false,$context);
 if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'){material_record_view((int)$row['id']);}
 require theme_template('material');
 render_material_actions($pageUser,$row,(int)($type['id']??0));

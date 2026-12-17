@@ -30,7 +30,7 @@ page_start('Регионы страниц',true);
 <?php if(isset($available['material_header'])): ?><p>Внутри материала дополнительно доступны четыре региона: заголовок, основной текст, информационная колонка и связи.</p><?php endif; ?>
 </section>
 <?php foreach($registry as $key=>$def): if(!isset($available[$key])){continue;}
-    $matching=array_filter($blocks,static fn($b)=>$b['region']===$key&&in_array($b['page_scope'],['all',$scope],true));
+    $matching=array_filter($blocks,static fn($b)=>$b['region']===$key&&in_array($b['page_scope'],['all',$scope],true)&&block_context_scope_compatible($b['kind'],$scope)&&($scope!=='home'||block_context_kind($b['kind'])!=='material'||!empty($context['material_page'])));
     $matchingMenus=array_filter($menus,static fn($m)=>$m['region']===$key);
 ?>
 <section class="panel" id="region-<?= e($key) ?>">

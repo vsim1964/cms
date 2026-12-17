@@ -10,7 +10,7 @@ page_start('Библиотека блоков',true);
 <div class="admin-header"><div><p><a href="<?= e(url('admin/blocks.php')) ?>">Блоки и регионы</a></p><h1>Библиотека блоков</h1></div><div class="actions"><a class="button" href="<?= e(url('admin/block-edit.php')) ?>">Создать блок</a> <a href="<?= e(url('admin/blocks.php')) ?>">Размещения</a></div></div>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
 <section class="panel"><h2>Доступные типы блоков</h2><p>Выберите тип, чтобы создать блок в библиотеке. Само создание не меняет публичные страницы. Блок начинает отображаться после назначения размещения.</p>
-<?php foreach(['Системные','Пользовательские','Источники данных'] as $category): ?><h3><?= e($category) ?></h3><div class="actions"><?php foreach($registry as $kind=>$def): if($def['category']!==$category){continue;} ?><a class="button secondary" href="<?= e(url('admin/block-edit.php?kind='.$kind)) ?>"><?= e($def['label']) ?></a><?php endforeach; ?></div><?php endforeach; ?>
+<?php foreach(block_categories() as $category): ?><h3><?= e($category) ?></h3><div class="actions"><?php foreach($registry as $kind=>$def): if($def['category']!==$category){continue;} ?><a class="button secondary" href="<?= e(url('admin/block-edit.php?kind='.$kind)) ?>"><?= e($def['label']) ?></a><?php endforeach; ?></div><?php endforeach; ?>
 </section>
 <section class="panel"><h2>Созданные блоки</h2>
 <?php if(!$rows): ?><p>Библиотека пока пуста.</p><?php else: $bulk=bulk_toolbar('blocks'); ?>
