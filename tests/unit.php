@@ -15,6 +15,7 @@ require __DIR__ . '/../modules/types/conversion.php';
 require __DIR__ . '/../modules/taxonomy/model.php';
 require __DIR__ . '/../modules/views/model.php';
 require __DIR__ . '/../modules/references/model.php';
+require __DIR__ . '/../modules/blocks/regions.php';
 require __DIR__ . '/../modules/blocks/model.php';
 require __DIR__ . '/../modules/themes/model.php';
 require __DIR__ . '/../modules/users/model.php';
@@ -109,7 +110,7 @@ check(str_contains($sql,'cms_material_references')&&str_contains($sql,"target.st
 check(!view_sortable($refField)&&!view_valid_value($refField,'999'),'reference filter validation');
 $block=array_replace(block_defaults(),['label'=>'Test','body'=>'<script>test</script>']);
 $block=block_normalize($block,[],[],[]);
-check(count(block_regions())===6,'six regions');
+check(count(block_regions())===13,'thirteen registered regions');
 check(block_matches($block,['scope'=>'home'])&&block_matches($block,['scope'=>'term','key'=>'1']),'all public pages');
 check(!block_matches($block,[])&&!block_matches(array_replace($block,['enabled'=>0]),['scope'=>'home']),'missing context and disabled block');
 $b=array_replace($block,['page_scope'=>'material','material_type_id'=>2,'page_key'=>'7']);

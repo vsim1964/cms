@@ -23,7 +23,8 @@ declare(strict_types=1);
 <?php if(is_superadmin($navUser)): ?><a href="<?= e(url('admin/modules.php')) ?>">Модули</a><a href="<?= e(url('admin/users.php')) ?>">Пользователи</a><a href="<?= e(url('admin/roles.php')) ?>">Роли</a><a href="<?= e(url('admin/pages.php')) ?>">Страницы</a><a href="<?= e(url('admin/site.php')) ?>">Сайт</a><a href="<?= e(url('admin/maintenance.php')) ?>">Обслуживание</a><?php endif; ?>
 <?php endif; ?></nav>
 </div></header>
-<?php if(!empty($regions['header'])): ?><div class="wrap region-header"><?= $regions['header'] ?></div><?php endif; ?>
-<?php if(!empty($regions['navigation'])): ?><div class="wrap region-navigation"><?= $regions['navigation'] ?></div><?php endif; ?>
-<?php if($columns): ?><div class="wrap site-layout<?= e($columns) ?>"><?php if(!empty($regions['left'])): ?><aside class="region-left" aria-label="Левая колонка"><?= $regions['left'] ?></aside><?php endif; ?><main class="site-main"><?php else: ?><main class="wrap <?= $admin?'admin':'' ?>"><?php endif; ?>
-<?= $regions['content']??'' ?>
+<?php render_page_region($regions,'header','wrap region-header'); ?>
+<?php render_page_region($regions,'navigation','wrap region-navigation'); ?>
+<?php render_page_region($regions,'page_header','wrap region-page-header'); ?>
+<?php if($columns): ?><div class="wrap site-layout<?= e($columns) ?>"><?php if(!empty($regions['left'])): ?><aside class="region-left" data-region="left" aria-label="Левая колонка"><?= $regions['left'] ?></aside><?php endif; ?><main class="site-main"><?php else: ?><main class="wrap <?= $admin?'admin':'' ?>"><?php endif; ?>
+<?php render_page_region($regions,'content','region-content'); ?>

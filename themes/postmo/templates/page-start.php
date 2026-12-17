@@ -14,7 +14,7 @@ try{
 $glossary=postmo_glossary_block();
 if(!$isMaterial){$regions['right']=postmo_search_block().($regions['right']??'').$glossary;}
 else{$regions['material_glossary']=$glossary;}
-$columns=(!empty($regions['left'])?' has-left':'').(!empty($regions['right'])?' has-right':'');
+$columns=region_columns($regions);
 $GLOBALS['cms_page_layout']['regions']=$regions;
 ?><!doctype html>
 <html lang="ru"><head>
@@ -46,10 +46,11 @@ $byName=array_column($navTypes,null,'machine_name');foreach($labels as $key=>$la
 <span class="postmo-nav-pending" aria-disabled="true" title="Раздел готовится">Книги Владимира Симиненко</span></nav><?php endif; ?>
 </div></div></header>
 <?php require __DIR__.'/site-map.php'; ?>
-<?php if(!empty($regions['header'])): ?><div class="wrap region-header"><?= $regions['header'] ?></div><?php endif; ?>
+<?php render_page_region($regions,'header','wrap region-header'); ?>
 <div class="postmo-alphabet-bar"><nav class="wrap postmo-alphabet" aria-label="Алфавитный указатель">
 <a class="postmo-alphabet-all" href="<?= e(postmo_catalog_url('',$typeFilter)) ?>"<?= $isCatalog&&$letter===''?' aria-current="page"':'' ?>>Все</a>
 <?php foreach(postmo_letters() as $item): ?><a href="<?= e(postmo_catalog_url($item,$typeFilter)) ?>"<?= $isCatalog&&$letter===$item?' aria-current="page"':'' ?>><?= e($item==='latin'?'A–Z':($item==='other'?'#':$item)) ?></a><?php endforeach; ?>
 </nav></div>
-<?php if($columns): ?><div class="wrap site-layout<?= e($columns) ?>"><?php if(!empty($regions['left'])): ?><aside class="region-left" aria-label="Левая колонка"><?= $regions['left'] ?></aside><?php endif; ?><main id="postmo-content" class="site-main" tabindex="-1"><?php else: ?><main id="postmo-content" class="wrap" tabindex="-1"><?php endif; ?>
-<?= $regions['content']??'' ?>
+<?php render_page_region($regions,'page_header','wrap region-page-header'); ?>
+<?php if($columns): ?><div class="wrap site-layout<?= e($columns) ?>"><?php if(!empty($regions['left'])): ?><aside class="region-left" data-region="left" aria-label="Левая колонка"><?= $regions['left'] ?></aside><?php endif; ?><main id="postmo-content" class="site-main" tabindex="-1"><?php else: ?><main id="postmo-content" class="wrap" tabindex="-1"><?php endif; ?>
+<?php render_page_region($regions,'content','region-content'); ?>

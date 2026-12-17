@@ -278,3 +278,11 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:1px s
 .admin-material-catalog .catalog-filter-actions{padding-top:0;min-height:var(--catalog-control-height);align-items:center}
 .admin-material-catalog .catalog-filter-actions button{height:var(--catalog-control-height);padding:0 18px;margin:0;line-height:20px}
 
+
+/* Shared page regions, independent of the public theme. */
+.region-page-header,.region-page-bottom{padding-block:12px}
+.region-after-content{margin-top:20px}
+.region-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);grid-template-areas:"header header header" "nav nav nav" "top top top" "left content right" "left after right" "bottom bottom bottom" "footer footer footer";gap:8px;margin:18px 0}
+.region-overview a{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 8px;border:1px dashed #9aadb8;border-radius:6px;background:#f3f6f8;color:#284659;overflow-wrap:anywhere;font-size:.9rem}
+.region-overview-header{grid-area:header}.region-overview-navigation{grid-area:nav}.region-overview-page_header{grid-area:top}.region-overview-left{grid-area:left}.region-overview-content{grid-area:content}.region-overview-right{grid-area:right}.region-overview-after_content{grid-area:after}.region-overview-page_bottom{grid-area:bottom}.region-overview-footer{grid-area:footer}
+@media(max-width:560px){.region-overview{grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "nav" "top" "left" "content" "after" "right" "bottom" "footer"}}

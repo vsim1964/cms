@@ -10,7 +10,8 @@ try{
 page_start('Блоки и регионы',true);
 ?>
 <div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a> / Структура</p><h1>Блоки и регионы</h1></div><a class="button" href="<?= e(url('admin/block-edit.php')) ?>">Создать блок</a></div>
-<p>Блоки расположены по регионам и порядку. Пустые боковые колонки на публичной странице не занимают место.</p>
+<p>Блоки расположены по регионам и порядку. Пустые регионы не занимают место.</p>
+<p><a class="button secondary" href="<?= e(url('admin/regions.php')) ?>">Реестр регионов и типы страниц</a></p>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
 <?php foreach($regions as $region=>$label): $rows=array_filter($blocks,fn($b)=>$b['region']===$region); ?>
 <section class="panel"><div class="admin-header"><h2><?= e($label) ?></h2><a href="<?= e(url('admin/block-edit.php?region='.$region)) ?>">Добавить сюда</a></div>

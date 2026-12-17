@@ -5,7 +5,7 @@ declare(strict_types=1);
 // never prevents the main page from being displayed.
 function prepare_public_regions(array $context): array
 {
-    $regions=array_fill_keys(array_keys(block_regions()),'');
+    $regions=region_empty_map($context);
     if(!$context||!installed()){return $regions;}
     try{
         if(!materials_ready()){return $regions;}

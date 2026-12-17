@@ -37,8 +37,8 @@ page_start('Страницы',true);
 <?php if(isset($_GET['saved'])): ?><p class="notice">Профиль сохранён.</p><?php endif; ?>
 <?php if($error!==''): ?><p class="notice error"><?= e($error) ?></p><?php endif; ?>
 <section class="panel"><h2>Реестр типов страниц</h2><p>Страницы определяются по существующим объектам и системным маршрутам. Создавать копии материалов для реестра не требуется.</p>
-<div class="table-wrap"><table><thead><tr><th>Тип страницы</th><th>Источник содержания</th><th>Системный код</th><th>Страниц</th><th>ЧПУ</th></tr></thead><tbody>
-<?php foreach($registry as $k=>$d): ?><tr><td><a href="<?= e(url('admin/pages.php?kind='.$k.'#page-list')) ?>"<?= $kind===$k?' aria-current="page"':'' ?>><?= e($d['label']) ?></a></td><td><?= e($d['source']) ?></td><td><code><?= e($k) ?></code></td><td><?= e($counts[$k]) ?></td><td><?= $d['alias']?'Назначается':'Корень сайта' ?></td></tr><?php endforeach; ?>
+<div class="table-wrap"><table><thead><tr><th>Тип страницы</th><th>Источник содержания</th><th>Системный код</th><th>Страниц</th><th>ЧПУ</th><th>Регионы</th></tr></thead><tbody>
+<?php foreach($registry as $k=>$d): ?><tr><td><a href="<?= e(url('admin/pages.php?kind='.$k.'#page-list')) ?>"<?= $kind===$k?' aria-current="page"':'' ?>><?= e($d['label']) ?></a></td><td><?= e($d['source']) ?></td><td><code><?= e($k) ?></code></td><td><?= e($counts[$k]) ?></td><td><?= $d['alias']?'Назначается':'Корень сайта' ?></td><td><a href="<?= e(url('admin/regions.php?scope='.$k)) ?>">Регионы</a></td></tr><?php endforeach; ?>
 </tbody></table></div></section>
 <section class="panel"><h2>Профиль каталога и главной страницы</h2>
 <form method="post"><?= csrf_field() ?><label for="catalog_profile">Профиль содержания</label><select id="catalog_profile" name="catalog_profile"><option value="general"<?= $profile==='general'?' selected':'' ?>>Общий — все типы, главная: последние материалы</option><option value="postmo"<?= $profile==='postmo'?' selected':'' ?>>Энциклопедический Postmo — четыре типа, главная: алфавитный каталог</option></select><button>Сохранить профиль</button></form>

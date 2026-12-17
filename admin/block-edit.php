@@ -9,7 +9,7 @@ try{
  $regions=block_regions();$kinds=block_kinds();$scopes=block_scopes();
  $views=views_list();$vocabs=vocabularies();$types=content_types();
  $data=$row??block_defaults();
- if(!$row){$region=$_GET['region']??'';if(is_string($region)&&isset($regions[$region])){$data['region']=$region;}$data['weight']=block_next_weight($data['region']);}
+ if(!$row){$region=$_GET['region']??'';if(is_string($region)&&isset($regions[$region])){$data['region']=$region;}$data['weight']=block_next_weight($data['region']);$scope=$_GET['scope']??'all';if(is_string($scope)&&region_scope_compatible($data['region'],$scope)){$data['page_scope']=$scope;}}
  if($_SERVER['REQUEST_METHOD']==='POST'){
   verify_csrf();
   $raw=[];foreach(array_keys(block_defaults()) as $key){$raw[$key]=post_string($key);}
@@ -37,6 +37,7 @@ page_start($id?'Настройка блока':'Новый блок',true);
 </section>
 <section class="panel"><h2>Размещение</h2>
 <label for="region">Регион</label><select name="region" id="region"><?php foreach($regions as $key=>$label): ?><option value="<?= e($key) ?>" <?= $data['region']===$key?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+<p class="muted"><a href="<?= e(url('admin/regions.php')) ?>">Справочник регионов</a>. Внутренние регионы материала доступны только при выводе материала.</p>
 <label for="weight">Порядок в регионе</label><input id="weight" name="weight" type="number" min="-10000" max="10000" required value="<?= e($data['weight']) ?>"><small>Меньшее число — раньше; значение можно изменить вручную.</small>
 <label class="checkbox-label"><input type="checkbox" name="enabled" value="1" <?= $data['enabled']?'checked':'' ?>> Включён</label>
 </section>
