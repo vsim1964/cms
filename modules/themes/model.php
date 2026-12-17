@@ -165,7 +165,7 @@ function theme_css(array $config): string
 // Only named template slots are allowed; local PHP templates are trusted.
 function theme_template(string $slot): string
 {
-    if(!in_array($slot,['page-start','page-end','material','block','view-results','home','catalog'],true)){throw new InvalidArgumentException('Неизвестный шаблон.');}
+    if(!in_array($slot,['page-start','page-end','material','block','view-results','home','catalog','search','taxonomy','views','term','vocabulary'],true)){throw new InvalidArgumentException('Неизвестный шаблон.');}
     $key=$GLOBALS['cms_render_theme']??'';
     if(isset(theme_registry()[$key])){
         $file=CMS_ROOT.'/themes/'.$key.'/templates/'.$slot.'.php';

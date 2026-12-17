@@ -10,7 +10,7 @@ try {
         $kind=$settings['home_kind']??'';$target=material_id($settings['home_id']??'');
         $types=content_types();
         $profile=page_catalog_profile($settings,$types);
-        if(($_GET['catalog']??'')==='1'||isset($_GET['letter'])||($profile==='postmo'&&$page>1)){
+        if(($_GET['catalog']??'')==='1'||isset($_GET['letter'])||($profile==='postmo'&&$page>1&&!in_array($kind,['material','view'],true))){
             require __DIR__.'/catalog.php';exit;
         }
         if(in_array($kind,['material','view'],true)&&$target){
@@ -27,7 +27,8 @@ try {
         $letter='';$typeFilter=0;$selectedType=null;$sectionTitle='Алфавитный указатель';
         $items=page_catalog_rows('',0,1,$settings,$types);
         $title=$settings['site_name']??CMS_NAME;
-        page_start($title,false,['scope'=>'home','home_listing'=>true,'catalog_listing'=>true]);
+        $context=page_target_context('home')+['home_listing'=>true,'catalog_listing'=>true];
+        page_start($title,false,$context);
         require theme_template('catalog');page_end();exit;
     }
     $rows = $ready ? material_list(true, $page) : [];
@@ -35,6 +36,6 @@ try {
     unavailable($error);
 }
 $title = $settings['site_name'] ?? 'Мой сайт';
-page_start($title,false,$ready?['scope'=>'home','home_listing'=>true]:[]);
+page_start($title,false,$ready?page_target_context('home')+['home_listing'=>true]:[]);
 require theme_template('home');
 page_end();

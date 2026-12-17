@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../core/bootstrap.php';
+require_installation();
+$error='';
+try{
+    require_admin();if(!materials_ready()){redirect('admin/');}
+    $registry=page_registry();$settings=site_settings();$types=content_types();
+    if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+        verify_csrf();
+        $profile=post_string('catalog_profile');
+        if(!in_array($profile,['general','postmo'],true)){$error='Неизвестный профиль каталога.';}
+        else{theme_setting_set(database(),'catalog_profile',$profile);redirect('admin/pages.php?saved=1');}
+    }
+    $kind=is_string($_GET['kind']??null)?$_GET['kind']:'home';
+    if(!isset($registry[$kind])){$kind='home';}
+    $profile=page_catalog_profile($settings,$types);
+    $def=$registry[$kind];$options=site_target_options();
+    $entries=$def['identity']===null?[['id'=>0,'label'=>$def['label']]]:($options[$kind]??[]);
+    if($kind==='section'){
+        foreach($entries as &$entry){$entry['material_type']=$entry['label'];$entry['label']=page_catalog_title($entry,$settings,$types);}unset($entry);
+    }
+    $aliases=database()->query('SELECT id,slug,target_kind,target_id FROM cms_aliases')->fetchAll();$byTarget=[];
+    foreach($aliases as $a){$byTarget[$a['target_kind'].':'.$a['target_id']]=$a;}
+    $homeKind=$settings['home_kind']??'default';
+    $homeId=material_id($settings['home_id']??'');
+    $homeSelected=in_array($homeKind,['material','view'],true)&&site_target_path($homeKind,$homeId)!==null;
+    $homeSource=$homeSelected?(page_type_labels()[$homeKind]??'').', №'.$homeId:($profile==='postmo'?'Алфавитная выборка':'Последние материалы');
+    $counts=[];foreach($registry as $k=>$d){$counts[$k]=$d['identity']===null?1:count($options[$k]??[]);}
+    $total=count($entries);$last=max(1,(int)ceil($total/100));
+    $page=max(1,min($last,material_id($_GET['page']??'1')));
+    $entries=array_slice($entries,($page-1)*100,100);
+}catch(Throwable $e){unavailable($e);}
+page_start('Страницы',true);
+?>
+<div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a></p><h1>Страницы сайта</h1></div><div class="actions"><a href="<?= e(url('admin/site.php#page-addresses')) ?>">Адреса страниц</a> <a href="<?= e(url('admin/menus.php')) ?>">Меню</a> <a href="<?= e(url('admin/blocks.php')) ?>">Блоки</a></div></div>
+<?php if(isset($_GET['saved'])): ?><p class="notice">Профиль сохранён.</p><?php endif; ?>
+<?php if($error!==''): ?><p class="notice error"><?= e($error) ?></p><?php endif; ?>
+<section class="panel"><h2>Реестр типов страниц</h2><p>Страницы определяются по существующим объектам и системным маршрутам. Создавать копии материалов для реестра не требуется.</p>
+<div class="table-wrap"><table><thead><tr><th>Тип страницы</th><th>Источник содержания</th><th>Системный код</th><th>Страниц</th><th>ЧПУ</th></tr></thead><tbody>
+<?php foreach($registry as $k=>$d): ?><tr><td><a href="<?= e(url('admin/pages.php?kind='.$k.'#page-list')) ?>"<?= $kind===$k?' aria-current="page"':'' ?>><?= e($d['label']) ?></a></td><td><?= e($d['source']) ?></td><td><code><?= e($k) ?></code></td><td><?= e($counts[$k]) ?></td><td><?= $d['alias']?'Назначается':'Корень сайта' ?></td></tr><?php endforeach; ?>
+</tbody></table></div></section>
+<section class="panel"><h2>Профиль каталога и главной страницы</h2>
+<form method="post"><?= csrf_field() ?><label for="catalog_profile">Профиль содержания</label><select id="catalog_profile" name="catalog_profile"><option value="general"<?= $profile==='general'?' selected':'' ?>>Общий — все типы, главная: последние материалы</option><option value="postmo"<?= $profile==='postmo'?' selected':'' ?>>Энциклопедический Postmo — четыре типа, главная: алфавитный каталог</option></select><button>Сохранить профиль</button></form>
+<p class="muted">Профиль не зависит от темы оформления. Назначенный отдельно материал или представление сохраняет приоритет на главной.</p><p><a href="<?= e(url('admin/site.php')) ?>">Настроить источник главной страницы</a></p></section>
+<section class="panel" id="page-list"><h2><?= e($def['label']) ?> — экземпляры (<?= e($total) ?>)</h2>
+<form method="get" class="filterbar"><label for="kind">Тип страницы</label><select id="kind" name="kind"><?php foreach(page_type_labels() as $k=>$label): ?><option value="<?= e($k) ?>"<?= $kind===$k?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select><button>Показать</button></form>
+<div class="table-wrap"><table><thead><tr><th>Название страницы</th><th>Тип материала</th><th>Источник содержания</th><th>Системный адрес</th><th>Публичный адрес</th><th>Действия</th></tr></thead><tbody>
+<?php foreach($entries as $entry):
+    $id=(int)$entry['id'];$path=page_system_path($kind,$id,$entry['machine_name']??null);if($path===null){continue;}
+    $alias=$byTarget[$kind.':'.$id]??null;
+    $typeLabel=$entry['material_type']??(in_array($kind,['term','search','view'],true)?'По условиям выборки':($kind==='catalog'||$kind==='home'?'По профилю / источнику':'—'));
+    $source=$kind==='home'?$homeSource:$def['source'];
+    $edit=$alias?'admin/site.php?alias='.$alias['id'].'#page-addresses':'admin/site.php?kind='.$kind.'&target_id='.$id.'#page-addresses';
+?>
+<tr><td><?= e($entry['label']) ?></td><td><?= e($typeLabel) ?></td><td><?= e($source) ?></td><td><code><?= e('/'.$path) ?></code></td><td><a href="<?= e(url($path)) ?>"><?= e('/'.public_path($path)) ?></a></td><td><?php if($def['alias']): ?><a href="<?= e(url($edit)) ?>"><?= $alias?'Изменить адрес':'Назначить адрес' ?></a><?php else: ?><a href="<?= e(url('admin/site.php')) ?>">Настроить источник</a><?php endif; ?></td></tr>
+<?php endforeach; ?></tbody></table></div>
+<?php if(!$total): ?><p>Нет доступных страниц этого типа.</p><?php endif; ?>
+<?php if($last>1): ?><div class="pagination"><?php if($page>1): ?><a href="<?= e(url('admin/pages.php?kind='.$kind.'&page='.($page-1).'#page-list')) ?>">Назад</a><?php endif; ?><span>Страница <?= e($page) ?> из <?= e($last) ?></span><?php if($page<$last): ?><a href="<?= e(url('admin/pages.php?kind='.$kind.'&page='.($page+1).'#page-list')) ?>">Далее</a><?php endif; ?></div><?php endif; ?>
+</section>
+<?php page_end(); ?>

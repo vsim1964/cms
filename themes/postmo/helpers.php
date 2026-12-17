@@ -48,7 +48,7 @@ function postmo_glossary_block(): string
 function postmo_search_block(): string
 {
     ob_start(); ?>
-    <section class="site-block postmo-search"><form method="get" action="<?= e(url('search.php')) ?>" role="search">
+    <section class="site-block postmo-search"><form method="get" action="<?= e(base_path().'search.php') ?>" role="search">
     <input name="q" type="search" maxlength="200" required aria-label="Поиск по сайту" placeholder="Поиск по сайту…"><button type="submit" aria-label="Найти"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
     </form></section>
     <?php return (string)ob_get_clean();
