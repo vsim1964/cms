@@ -18,7 +18,8 @@ try{
     $parentLabel=$parent?layout_level_label($parent['level']).' — '.(layout_target_label($scope,$parent['level'],$parent['id'])??''):'Штатный шаблон';
     $draftJson=$settings[$draftKey]??'';$activeJson=$settings[$activeKey]??'';
     $active=$activeJson!=='';$hasDraft=$draftJson!=='';
-    $draft=layout_decode($hasDraft?$draftJson:($active?$activeJson:''));
+    try{$draft=layout_decode($hasDraft?$draftJson:($active?$activeJson:''));}
+    catch(Throwable $e){$draft=$parent['layout']??layout_defaults();$error='Сохранённая конфигурация повреждена. Сохраните новый черновик, скопируйте родительскую или удалите собственные настройки.';}
     if(!$hasDraft&&!$active&&$parent){$draft=$parent['layout'];}
     $back=layout_target_url($scope,$level,$id);
     if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
@@ -36,7 +37,7 @@ try{
             }
             if($action==='restore_draft'){
                 if(!$active){throw new InvalidArgumentException('Нет собственной опубликованной версии.');}
-                $published=layout_decode($activeJson);
+                try{$published=layout_decode($activeJson);}catch(Throwable $e){throw new InvalidArgumentException('Опубликованная конфигурация повреждена. Восстановите родительскую или начальную компоновку.');}
                 layout_save(database(),$scope,'draft',$published,$level,$id);redirect($back.'&saved=1');
             }
             if($action==='preset'){
@@ -48,11 +49,11 @@ try{
             if(!in_array($action,['save','add','publish'],true)||post_string('form_complete')!=='1'){throw new InvalidArgumentException('Форма передана не полностью.');}
             $raw=$_POST['items']??[];if(!is_array($raw)){throw new InvalidArgumentException('Некорректные размещения.');}
             if($action==='add'){
-                $id=material_id(post_string('add_block'));$region=post_string('add_region');$b=null;
-                foreach($library as $candidate){if((int)$candidate['id']===$id){$b=$candidate;break;}}
+                $blockId=material_id(post_string('add_block'));$region=post_string('add_region');$b=null;
+                foreach($library as $candidate){if((int)$candidate['id']===$blockId){$b=$candidate;break;}}
                 if(!$b||!isset($regions[$region])){throw new InvalidArgumentException('Выберите блок и регион.');}
                 $weight=0;foreach($raw as $r){if(is_array($r)&&($r['region']??'')===$region){$weight=max($weight,(int)($r['weight']??0));}}
-                $raw[]=['block_id'=>$id,'region'=>$region,'weight'=>min(10000,$weight+10),'enabled'=>'1','show_title'=>$b['show_title']?'1':'0'];
+                $raw[]=['block_id'=>$blockId,'region'=>$region,'weight'=>min(10000,$weight+10),'enabled'=>'1','show_title'=>$b['show_title']?'1':'0'];
             }
             $draft=layout_normalize($scope,post_string('mode'),$raw,$library);
             if($action==='publish'){

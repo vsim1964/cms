@@ -19,11 +19,9 @@ function page_start(string $title,bool $admin=false,array $context=[]): void
             unset($context['layout_mode']);
             continue;
         }
-        {
-            $columns=region_columns($regions);
-            $GLOBALS['cms_page_layout']=['regions'=>$regions,'state'=>$state,'themed'=>true,'context'=>$context,'layout_mode'=>$layout['mode'],'layout_level'=>$layout['level'],'layout_id'=>$layout['id']];
-            require CMS_ROOT.'/themes/base/templates/layout-start.php';return;
-        }
+        $columns=region_columns($regions);
+        $GLOBALS['cms_page_layout']=['regions'=>$regions,'state'=>$state,'themed'=>true,'context'=>$context,'layout_mode'=>$layout['mode'],'layout_level'=>$layout['level'],'layout_id'=>$layout['id']];
+        require CMS_ROOT.'/themes/base/templates/layout-start.php';return;
     }
     $regions=$themed?prepare_site_menus(prepare_public_regions($context)):[];
     $columns=region_columns($regions);

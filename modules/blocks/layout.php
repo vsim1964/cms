@@ -23,7 +23,7 @@ function layout_key(string $scope,string $stage,string $level='scope',int $id=0)
 function layout_parse_key(string $key): ?array
 {
     if(!preg_match('/\Alayout_([a-z]+)(?:_(type|page)_([1-9][0-9]*))?_(draft|active)\z/D',$key,$m)){return null;}
-    $level=$m[2]!==''?$m[2]:'scope';$id=$level==='scope'?0:material_id($m[3]);
+    $level=($m[2]??'')!==''?$m[2]:'scope';$id=$level==='scope'?0:material_id($m[3]??'');
     try{if(layout_key($m[1],$m[4],$level,$id)!==$key){return null;}}catch(InvalidArgumentException $e){return null;}
     return ['scope'=>$m[1],'level'=>$level,'id'=>$id,'stage'=>$m[4]];
 }

@@ -49,3 +49,11 @@ $settings[$typeKey]='';
 verify_layout(layout_candidates('material',$chain,$settings,$library)[0]['level']==='scope','reset inherits page type');
 verify_layout(layout_reference_counts($settings)[1]===2,'individual draft protects library references');
 verify_layout(count(layout_configured_targets($settings))===1,'stored draft listed');
+
+foreach(['material','section','vocabulary','term','view'] as $scope){
+    $key=layout_key($scope,'active','page',18);
+    verify_layout(layout_parse_key($key)['id']===18,'individual key '.$scope);
+}
+$disabled=$library;$disabled[0]['enabled']=0;
+verify_layout(layout_candidates('material',$chain,[$base=>json_encode($d)],$disabled)===[],'disabled mandatory block rejected');
+verify_layout(layout_chain('material',7,3)[1]['id']===3,'changed material type updates parent');
