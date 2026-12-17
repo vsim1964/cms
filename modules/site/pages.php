@@ -127,3 +127,30 @@ function page_catalog_title(?array $type,array $settings,array $types): string
     if(!$type){return 'Алфавитный указатель';}
     return page_catalog_profile($settings,$types)==='postmo'?(page_catalog_sections()[$type['machine_name']]??$type['label']):$type['label'];
 }
+
+
+// Main-source blocks for the seven page types without granular context blocks.
+function page_main_block_types(): array
+{
+    return [
+        'page_home_main'=>['label'=>'Основное содержание главной','scopes'=>['home']],
+        'page_catalog_main'=>['label'=>'Каталог материалов: текущая выборка','scopes'=>['catalog','section']],
+        'page_taxonomy_main'=>['label'=>'Каталог словарей: текущая выборка','scopes'=>['taxonomy']],
+        'page_search_main'=>['label'=>'Поиск: форма и результаты','scopes'=>['search']],
+        'page_views_main'=>['label'=>'Каталог представлений данных','scopes'=>['views']],
+        'page_view_main'=>['label'=>'Текущее представление данных (Views)','scopes'=>['view']],
+    ];
+}
+function page_main_block_kind(string $scope): ?string
+{
+    foreach(page_main_block_types() as $kind=>$def){if(in_array($scope,$def['scopes'],true)){return $kind;}}
+    return null;
+}
+function page_main_renderer(string $slot,array $vars): Closure
+{
+    if(!in_array($slot,['home','catalog','taxonomy','search','views','material'],true)){throw new InvalidArgumentException('Неизвестный источник представления.');}
+    return static function(array $context) use($slot,$vars): void{
+        extract($vars,EXTR_SKIP);
+        require theme_template($slot);
+    };
+}

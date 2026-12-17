@@ -15,4 +15,6 @@ try{
 }catch(InvalidArgumentException $error){
  http_response_code(400);page_start('Некорректные фильтры');echo '<section class="panel"><h1>Некорректные фильтры</h1><p>'.e($error->getMessage()).'</p><a href="'.e(url('view.php?name='.$row['machine_name'])).'">Сбросить фильтры</a></section>';page_end();exit;
 }catch(Throwable $error){unavailable($error);}
-page_start($row['label'],false,!empty($GLOBALS['cms_home_dispatch'])?page_target_context('home'):page_target_context('view',(int)$row['id'],$row['machine_name']));render_view_page($row,$config,$catalog,$active,$rows,$more,$page);page_end();
+$context=!empty($GLOBALS['cms_home_dispatch'])?page_target_context('home'):page_target_context('view',(int)$row['id'],$row['machine_name']);
+$context['main_renderer']=static function(array $context) use($row,$config,$catalog,$active,$rows,$more,$page): void{render_view_page($row,$config,$catalog,$active,$rows,$more,$page);};
+page_start($row['label'],false,$context);if(!layout_replaces_content()){render_view_page($row,$config,$catalog,$active,$rows,$more,$page);}page_end();

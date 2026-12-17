@@ -40,11 +40,11 @@ function block_registry(): array
         'term_children'=>['label'=>'Дочерние термины','category'=>'Контекстные: термин','context'=>'term'],
         'term_path'=>['label'=>'Навигационная цепочка термина','category'=>'Контекстные: термин','context'=>'term'],
         'term_materials'=>['label'=>'Материалы текущего термина','category'=>'Контекстные: термин','context'=>'term'],
-    ]+(function_exists('extension_block_registry')?extension_block_registry():[]);
+    ]+array_map(static fn($d)=>$d+['category'=>'Источники страниц'],page_main_block_types())+(function_exists('extension_block_registry')?extension_block_registry():[]);
 }
 function block_categories(): array
 {
-    return ['Системные','Пользовательские','Источники данных','Контекстные: материал','Контекстные: словарь','Контекстные: термин','Расширения'];
+    return ['Системные','Пользовательские','Источники данных','Контекстные: материал','Контекстные: словарь','Контекстные: термин','Источники страниц','Расширения'];
 }
 function block_context_kind(string $kind): ?string
 {
@@ -52,12 +52,16 @@ function block_context_kind(string $kind): ?string
 }
 function block_context_scope_compatible(string $kind,string $scope): bool
 {
-    if(!isset(block_registry()[$kind])){return false;}
+    $def=block_registry()[$kind]??null;if(!$def){return false;}
+    if(isset($def['scopes'])){return $scope==='all'||in_array($scope,$def['scopes'],true);}
     $required=block_context_kind($kind);
     return $required===null||$scope==='all'||$scope===$required||($required==='material'&&$scope==='home');
 }
 function block_context_available(string $kind,array $context): bool
 {
+    if(isset(page_main_block_types()[$kind])){
+        return ($context['layout_mode']??'')==='blocks'&&page_main_block_kind($context['scope']??'')===$kind&&is_callable($context['main_renderer']??null);
+    }
     $required=block_context_kind($kind);
     if($required===null){return true;}
     $source=$context['source']??null;

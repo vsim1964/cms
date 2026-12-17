@@ -18,8 +18,9 @@ try {
 }
 $context=!empty($GLOBALS['cms_home_dispatch'])?page_target_context('home')+['material_page'=>true]:page_target_context('material',(int)$row['id'])+['type_id'=>(int)($type['id']??0)];
 $context['source']=['kind'=>'material','row'=>$row,'type'=>$type,'fields'=>$fields,'terms'=>$terms,'related'=>$related,'related_page'=>$relatedPage];
+if($context['scope']==='home'){$context['main_renderer']=page_main_renderer('material',compact('row','type','fields','terms','related','relatedPage','pageUser'));}
 page_start($row['title'],false,$context);
-if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'){material_record_view((int)$row['id']);}
+if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&!page_presentation_is_preview()){material_record_view((int)$row['id']);}
 if(!layout_replaces_content()){require theme_template('material');}
 render_material_actions($pageUser,$row,(int)($type['id']??0));
 echo '<script src="'.e(url('assets/js/image-viewer.js?v='.CMS_VERSION)).'" defer></script>';

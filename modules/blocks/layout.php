@@ -8,7 +8,7 @@ function layout_regions(): array
 function layout_defaults(): array{return ['mode'=>'native','items'=>[]];}
 function layout_modes(string $scope): array
 {
-    return in_array($scope,['material','vocabulary','term'],true)?['native'=>'Основное содержимое + блоки','blocks'=>'Только блоки (замена основного шаблона)']:['native'=>'Основное содержимое + блоки'];
+    return isset(page_registry()[$scope])?['native'=>'Основное содержимое + блоки (совместимость)','blocks'=>'Только блоки (источник страницы в регионе)']:[];
 }
 // The original keys remain valid. New keys use stable numeric object identities.
 function layout_key(string $scope,string $stage,string $level='scope',int $id=0): string
@@ -119,7 +119,7 @@ function layout_required(string $scope): array
         'material'=>['material_title','material_text'],
         'vocabulary'=>['vocabulary_title','vocabulary_terms'],
         'term'=>['term_title','term_materials'],
-        default=>[],
+        default=>($kind=page_main_block_kind($scope))!==null?[$kind]:[],
     };
 }
 function layout_validate_active(string $scope,array $layout,array $library): void
@@ -173,7 +173,7 @@ function layout_preset(string $scope,array $library): array
         ['site_logo','header',10],['site_title','header',20],['login','navigation',10],
         ['site_map','navigation',20],['views_link','navigation',30],['search','right',10],['site_footer','footer',10],
     ];
-    if(in_array($scope,['home','catalog','section'],true)){$spec[]=['alphabet','page_header',10];}
+    if(($main=page_main_block_kind($scope))!==null){$spec[]=[$main,'content',10];}
     if($scope==='material'){
         array_push($spec,['material_title','page_header',10],['material_subtitle','page_header',20],['material_metadata','page_header',30],['material_image','content',10],['material_text','content',20],['material_sidebar_image','right',20],['material_fields','right',30],['material_terms','after_content',10],['material_outgoing','after_content',20],['material_incoming','after_content',30]);
     }elseif($scope==='vocabulary'){
@@ -193,6 +193,16 @@ function layout_preset(string $scope,array $library): array
     }
     return ['mode'=>$mode,'items'=>$items];
 }
+function layout_candidate_rows(array $candidate,array $library): array
+{
+    $layout=$candidate['layout'];$byId=array_column($library,null,'id');$rows=[];
+    foreach($layout['items'] as $i=>$r){
+        $b=$byId[$r['block_id']];
+        $rows[]=array_replace($b,placement_defaults(),$r,['id'=>$b['id'],'block_enabled'=>$b['enabled'],'placement_id'=>0,'layout_position'=>$i+1]);
+    }
+    usort($rows,static fn($a,$b)=>[$a['weight'],$a['layout_position']]<=>[$b['weight'],$b['layout_position']]);
+    return ['mode'=>$layout['mode'],'rows'=>$rows,'level'=>$candidate['level'],'id'=>$candidate['id']];
+}
 function layout_resolve_candidates(array $context): array
 {
     $scope=$context['scope']??'';
@@ -204,16 +214,8 @@ function layout_resolve_candidates(array $context): array
         $hasActive=false;
         foreach($chain as $target){if(!empty($settings[layout_key($scope,'active',$target['level'],$target['id'])])){$hasActive=true;break;}}
         if(!$hasActive){return [];}
-        $library=block_library_list();$byId=array_column($library,null,'id');$out=[];
-        foreach(layout_candidates($scope,$chain,$settings,$library) as $candidate){
-            $layout=$candidate['layout'];$rows=[];
-            foreach($layout['items'] as $i=>$r){
-                $b=$byId[$r['block_id']];
-                $rows[]=array_replace($b,placement_defaults(),$r,['id'=>$b['id'],'block_enabled'=>$b['enabled'],'placement_id'=>0,'layout_position'=>$i+1]);
-            }
-            usort($rows,static fn($a,$b)=>[$a['weight'],$a['layout_position']]<=>[$b['weight'],$b['layout_position']]);
-            $out[]=['mode'=>$layout['mode'],'rows'=>$rows,'level'=>$candidate['level'],'id'=>$candidate['id']];
-        }
+        $library=block_library_list();$out=[];
+        foreach(layout_candidates($scope,$chain,$settings,$library) as $candidate){$out[]=layout_candidate_rows($candidate,$library);}
         return $out;
     }catch(Throwable $e){error_log('CMS layout fallback: '.get_class($e));return [];}
 }

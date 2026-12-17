@@ -10,6 +10,8 @@ try{
     $rows=[];
     if($ready&&$q!==''){try{$rows=search_materials($q,$type,$page);}catch(InvalidArgumentException $e){$error=$e->getMessage();}}
 }catch(Throwable $e){unavailable($e);}
-page_start('Поиск',false,$ready?page_target_context('search'):[]);
-require theme_template('search');
+$context=$ready?page_target_context('search'):[];
+if($ready){$context['main_renderer']=page_main_renderer('search',compact('q','type','types','rows','page','error','ready'));}
+page_start('Поиск',false,$context);
+if(!layout_replaces_content()){require theme_template('search');}
 page_end();

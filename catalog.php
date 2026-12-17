@@ -15,6 +15,7 @@ try{
     $sectionTitle=page_catalog_title($selectedType,$settings,$types);
     $context=page_target_context($typeFilter?'section':'catalog',$typeFilter)+['catalog_listing'=>true,'catalog_type_id'=>$typeFilter,'catalog_letter'=>$letter];
 }catch(Throwable $error){unavailable($error);}
+$context['main_renderer']=page_main_renderer('catalog',compact('settings','types','letter','typeFilter','selectedType','page','items','sectionTitle'));
 page_start($sectionTitle,false,$context);
-require theme_template('catalog');
+if(!layout_replaces_content()){require theme_template('catalog');}
 page_end();

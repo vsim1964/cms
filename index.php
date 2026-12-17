@@ -28,14 +28,17 @@ try {
         $items=page_catalog_rows('',0,1,$settings,$types);
         $title=$settings['site_name']??CMS_NAME;
         $context=page_target_context('home')+['home_listing'=>true,'catalog_listing'=>true];
+        $context['main_renderer']=page_main_renderer('catalog',compact('settings','types','letter','typeFilter','selectedType','sectionTitle','items','title','page'));
         page_start($title,false,$context);
-        require theme_template('catalog');page_end();exit;
+        if(!layout_replaces_content()){require theme_template('catalog');}page_end();exit;
     }
     $rows = $ready ? material_list(true, $page) : [];
 } catch (Throwable $error) {
     unavailable($error);
 }
 $title = $settings['site_name'] ?? 'Мой сайт';
-page_start($title,false,$ready?page_target_context('home')+['home_listing'=>true]:[]);
-require theme_template('home');
+$context=$ready?page_target_context('home')+['home_listing'=>true]:[];
+if($ready){$context['main_renderer']=page_main_renderer('home',compact('title','ready','rows','page','settings'));}
+page_start($title,false,$context);
+if(!layout_replaces_content()){require theme_template('home');}
 page_end();
