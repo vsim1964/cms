@@ -35,6 +35,8 @@ function prepare_public_regions(array $context,?array $placements=null,?array &$
                 [$rows,$more]=view_results($config,$catalog,[],1);
                 render_view_results($config,$catalog,$rows);
                 ?><p class="block-more"><a href="<?= e(url('view.php?name='.$view['machine_name'])) ?>">Открыть представление</a></p><?php
+            }elseif(isset(block_registry()[$block['kind']]['extension'])){
+                extension_render_block($block,$context);
             }elseif(block_context_kind($block['kind'])!==null){
                 render_context_block($block,$context);
             }else{

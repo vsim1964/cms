@@ -37,7 +37,7 @@ function extension_load(string $id): array
     $callbacks=require $module['entry'];
     if(!is_array($callbacks)){throw new RuntimeException('Неверный интерфейс модуля.');}
     foreach($callbacks as $key=>$callback){
-        if(!in_array($key,['article_filter','settings_form','settings_save'],true)||!is_callable($callback)){throw new RuntimeException('Неверный интерфейс модуля.');}
+        if(!in_array($key,['article_filter','settings_form','settings_save','block_types','block_render'],true)||!is_callable($callback)){throw new RuntimeException('Неверный интерфейс модуля.');}
     }
     return $loaded[$id]=$callbacks;
 }
@@ -120,4 +120,48 @@ function render_extension_assets(): void
             }
         }
     }catch(Throwable $error){error_log('CMS extension assets: '.get_class($error));}
+}
+
+
+// Module block codes are namespaced, bounded by the existing block-kind column.
+// The callbacks are trusted local PHP, never supplied through a web form.
+function extension_normalize_block_types(string $id,array $types): array
+{
+    $out=[];
+    foreach($types as $kind=>$def){
+        if(!is_string($kind)||strlen($kind)>24||!str_starts_with($kind,$id.'_')||!preg_match('/\A[a-z][a-z0-9_]*\z/D',$kind)||!is_array($def)||!is_string($def['label']??null)||!valid_label($def['label'])){throw new InvalidArgumentException('Некорректный тип блока расширения.');}
+        $context=$def['context']??null;
+        if($context!==null&&!in_array($context,['material','vocabulary','term'],true)){throw new InvalidArgumentException('Неизвестный контекст блока расширения.');}
+        $out[$kind]=['label'=>$def['label'],'category'=>'Расширения','extension'=>$id];
+        if($context!==null){$out[$kind]['context']=$context;}
+    }
+    return $out;
+}
+function extension_block_registry(): array
+{
+    static $out=null;
+    if($out!==null){return $out;}
+    $out=[];
+    if(!function_exists('installed')||!installed()){return $out;}
+    try{
+        $modules=extension_registry();if(!$modules){return $out;}
+        $settings=site_settings();
+        foreach($modules as $id=>$module){
+            $state=extension_state($id,$settings);if(!$state['enabled']){continue;}
+            try{
+                $callbacks=extension_load($id);
+                if(!isset($callbacks['block_types'],$callbacks['block_render'])){continue;}
+                $defs=$callbacks['block_types']($state['config']);
+                if(!is_array($defs)){throw new InvalidArgumentException('Неверный реестр блоков.');}
+                $out+=extension_normalize_block_types($id,$defs);
+            }catch(Throwable $e){error_log('CMS extension blocks '.$id.': '.get_class($e));}
+        }
+    }catch(Throwable $e){error_log('CMS extension blocks: '.get_class($e));}
+    return $out;
+}
+function extension_render_block(array $block,array $context): void
+{
+    $kind=$block['kind'];$def=extension_block_registry()[$kind]??null;if(!$def){return;}
+    $id=$def['extension'];$state=extension_state($id,site_settings());if(!$state['enabled']){return;}
+    $callbacks=extension_load($id);$callbacks['block_render']($block,$context,$state['config']);
 }
