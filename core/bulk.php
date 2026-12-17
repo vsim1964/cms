@@ -11,7 +11,8 @@ function bulk_sections(): array
         'terms'=>['Термины','admin/terms.php?vocab=','manage_taxonomy','cms_terms','label',['delete'],'vocabulary_id'],
         'bindings'=>['Словари типа','admin/type-taxonomy.php?id=','manage_types','cms_vocabularies','label',['attach','detach']],
         'views'=>['Представления','admin/views.php','manage_views','cms_views','label',['enable','disable','delete']],
-        'blocks'=>['Блоки','admin/blocks.php','manage_blocks','cms_blocks','label',['enable','disable','delete']],
+        'blocks'=>['Библиотека блоков','admin/block-library.php','manage_blocks','cms_blocks','label',['enable','disable','delete']],
+        'block_placements'=>['Размещения блоков','admin/blocks.php','manage_blocks','cms_block_placements','label',['enable','disable','delete']],
         'users'=>['Пользователи','admin/users.php','admin','cms_users','username',['block','unblock']],
         'roles'=>['Роли','admin/roles.php','admin','cms_roles','label',['delete']],
         'menus'=>['Меню','admin/menus.php','admin','cms_menus','label',['enable','disable','delete']],
@@ -53,6 +54,10 @@ function bulk_ids(string $raw): array
 }
 function bulk_row(string $section,array $c,int $scope,int $id,bool $lock=false): ?array
 {
+    if($section==='block_placements'){
+        $q=database()->prepare('SELECT p.*,b.label FROM cms_block_placements p JOIN cms_blocks b ON b.id=p.block_id WHERE p.id=?'.($lock?' FOR UPDATE':''));
+        $q->execute([$id]);return $q->fetch()?:null;
+    }
     $sql='SELECT * FROM '.$c[3].' WHERE id=?'.(isset($c[6])?' AND '.$c[6].'=?':'').($lock?' FOR UPDATE':'');
     $q=database()->prepare($sql);$q->execute(isset($c[6])?[$id,$scope]:[$id]);
     return $q->fetch()?:null;

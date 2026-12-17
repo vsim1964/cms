@@ -6,9 +6,39 @@ function block_regions(): array
     return array_map(static fn(array $region): string=>$region['label'],region_registry());
 }
 
+function block_registry(): array
+{
+    return [
+        'text'=>['label'=>'Текст','category'=>'Пользовательские'],
+        'html'=>['label'=>'Форматированный текст (HTML)','category'=>'Пользовательские'],
+        'view'=>['label'=>'Представление (Views)','category'=>'Источники данных'],
+        'taxonomy'=>['label'=>'Словарь (список терминов)','category'=>'Источники данных'],
+        'site_title'=>['label'=>'Название сайта','category'=>'Системные'],
+        'site_logo'=>['label'=>'Логотип сайта','category'=>'Системные'],
+        'search'=>['label'=>'Поиск по сайту','category'=>'Системные'],
+        'alphabet'=>['label'=>'Алфавитная навигация','category'=>'Системные'],
+        'login'=>['label'=>'Вход в управление','category'=>'Системные'],
+        'site_map'=>['label'=>'Каталог словарей (ссылка)','category'=>'Системные'],
+        'views_link'=>['label'=>'Каталог представлений (ссылка)','category'=>'Системные'],
+        'site_footer'=>['label'=>'Название сайта и год','category'=>'Системные'],
+        'menu'=>['label'=>'Меню','category'=>'Источники данных'],
+    ];
+}
 function block_kinds(): array
 {
-    return ['text'=>'Текст','view'=>'Представление (Views)','taxonomy'=>'Словарь (список терминов)'];
+    return array_map(static fn(array $d): string=>$d['label'],block_registry());
+}
+function block_definition_defaults(): array
+{
+    return ['label'=>'','kind'=>'text','body'=>'','view_id'=>null,'vocabulary_id'=>null,'enabled'=>1,'show_title'=>1,'item_limit'=>5];
+}
+function placement_defaults(): array
+{
+    return ['region'=>'left','weight'=>10,'enabled'=>1,'show_title'=>1,'page_scope'=>'all','page_key'=>'','material_type_id'=>null];
+}
+function block_library_list(): array
+{
+    return database()->query('SELECT b.*,(SELECT COUNT(*) FROM cms_block_placements p WHERE p.block_id=b.id) AS placement_count FROM cms_blocks b ORDER BY b.label,b.id')->fetchAll();
 }
 
 function block_scopes(): array
@@ -23,7 +53,7 @@ function block_defaults(): array
 
 function blocks_list(bool $enabledOnly=false): array
 {
-    return database()->query('SELECT * FROM cms_blocks'.($enabledOnly?' WHERE enabled=1':'').' ORDER BY weight,id')->fetchAll();
+    return database()->query('SELECT b.id,b.label,b.kind,b.body,b.view_id,b.vocabulary_id,b.item_limit,b.enabled AS block_enabled,p.id AS placement_id,p.region,p.weight,p.enabled,p.show_title,p.page_scope,p.page_key,p.material_type_id FROM cms_block_placements p JOIN cms_blocks b ON b.id=p.block_id'.($enabledOnly?' WHERE p.enabled=1 AND b.enabled=1':'').' ORDER BY p.weight,p.id')->fetchAll();
 }
 
 function block_find(int $id): ?array
@@ -34,14 +64,14 @@ function block_find(int $id): ?array
 
 function block_next_weight(string $region): int
 {
-    $stmt=database()->prepare('SELECT COALESCE(MAX(weight),0) FROM cms_blocks WHERE region=?');
+    $stmt=database()->prepare('SELECT COALESCE(MAX(weight),0) FROM cms_block_placements WHERE region=?');
     $stmt->execute([$region]);return min(10000,max(0,(int)$stmt->fetchColumn())+10);
 }
 
 // Explicit page context comes only from successful public controllers, not raw request URLs.
 function block_matches(array $block,array $context): bool
 {
-    if(!$block['enabled']||!isset($context['scope'])||$context['scope']==='all'||!isset(block_scopes()[$context['scope']])){return false;}
+    if(!$block['enabled']||!($block['block_enabled']??1)||!isset($context['scope'])||$context['scope']==='all'||!isset(block_scopes()[$context['scope']])){return false;}
     if(!region_available($block['region'],$context)){return false;}
     if($block['page_scope']!=='all'&&$block['page_scope']!==$context['scope']){return false;}
     if($block['page_key']!==''&&(string)($context['key']??'')!==$block['page_key']){return false;}
@@ -73,7 +103,16 @@ function block_normalize(array $raw,array $views,array $vocabs,array $types): ar
         $data[$key]=$id;
     }
     if($data['kind']==='text'&&trim($data['body'])===''){throw new InvalidArgumentException('Введите текст блока.');}
-    if($data['kind']!=='text'){$data['body']='';}
+    if($data['kind']==='html'){
+        if(trim($data['body'])===''){throw new InvalidArgumentException('Введите форматированный текст.');}
+        if(!class_exists('DOMDocument')){throw new InvalidArgumentException('Для HTML-блока требуется расширение PHP DOM.');}
+        $data['body']=rich_clean($data['body']);
+        if(trim($data['body'])===''||strlen($data['body'])>60000){throw new InvalidArgumentException('HTML-блок пуст или превышает допустимый объём после очистки.');}
+    }elseif($data['kind']==='menu'){
+        $menuId=material_id($data['body']);
+        if(!$menuId||!menu_find($menuId)){throw new InvalidArgumentException('Выберите существующее меню.');}
+        $data['body']=(string)$menuId;
+    }elseif($data['kind']!=='text'){$data['body']='';}
     if(($data['kind']==='view'&&!$data['view_id'])||($data['kind']==='taxonomy'&&!$data['vocabulary_id'])){throw new InvalidArgumentException('Выберите источник содержимого блока.');}
     if(!region_scope_compatible($data['region'],$data['page_scope'])){throw new InvalidArgumentException('Этот регион доступен только на странице материала или на главной с материалом в качестве источника.');}
     if($data['material_type_id']!==null&&!in_array($data['page_scope'],['all','material'],true)){throw new InvalidArgumentException('Ограничение по типу применимо только к страницам материалов.');}
@@ -89,15 +128,49 @@ function block_normalize(array $raw,array $views,array $vocabs,array $types): ar
     return $data;
 }
 
+function block_definition_normalize(array $raw,array $views,array $vocabs): array
+{
+    $merged=array_replace(block_defaults(),array_intersect_key($raw,block_definition_defaults()));
+    return array_intersect_key(block_normalize($merged,$views,$vocabs,[]),block_definition_defaults());
+}
 function block_save(int $id,array $data): int
 {
-    $keys=array_keys(block_defaults());
+    $keys=array_keys(block_definition_defaults());
     $values=array_map(fn($key)=>$data[$key],$keys);
     $pdo=database();
     if($id){
         $sql='UPDATE cms_blocks SET '.implode(',',array_map(fn($key)=>$key.'=?',$keys)).' WHERE id=?';
         $values[]=$id;$pdo->prepare($sql)->execute($values);return $id;
     }
-    $pdo->prepare('INSERT INTO cms_blocks('.implode(',',$keys).') VALUES('.implode(',',array_fill(0,count($keys),'?')).')')->execute($values);
+    // Old placement columns are retained only for schema compatibility.
+    $row=array_replace(block_defaults(),array_intersect_key($data,block_definition_defaults()));
+    $keys=array_keys($row);
+    $pdo->prepare('INSERT INTO cms_blocks('.implode(',',$keys).') VALUES('.implode(',',array_fill(0,count($keys),'?')).')')->execute(array_values($row));
     return (int)$pdo->lastInsertId();
+}
+function placement_find(int $id): ?array
+{
+    $q=database()->prepare('SELECT * FROM cms_block_placements WHERE id=?');$q->execute([$id]);return $q->fetch()?:null;
+}
+function placement_normalize(array $raw,array $types): array
+{
+    // Reuse the established region, scope and identifier validation.
+    $test=array_replace(block_defaults(),['label'=>'Placement','body'=>'Placement'],array_intersect_key($raw,placement_defaults()));
+    return array_intersect_key(block_normalize($test,[],[],$types),placement_defaults());
+}
+function placement_save(int $id,int $blockId,array $data): int
+{
+    $keys=array_keys(placement_defaults());$values=array_map(fn($key)=>$data[$key],$keys);$pdo=database();
+    if($id){
+        $values[]=$id;$values[]=$blockId;
+        $pdo->prepare('UPDATE cms_block_placements SET '.implode(',',array_map(fn($k)=>$k.'=?',$keys)).' WHERE id=? AND block_id=?')->execute($values);
+        return $id;
+    }
+    $pdo->prepare('INSERT INTO cms_block_placements(block_id,'.implode(',',$keys).') VALUES('.implode(',',array_fill(0,count($keys)+1,'?')).')')->execute(array_merge([$blockId],$values));
+    return (int)$pdo->lastInsertId();
+}
+function block_legacy_placement(array $row): array
+{
+    foreach(['id','region','weight','show_title','page_scope','page_key','material_type_id'] as $key){if(!array_key_exists($key,$row)){throw new InvalidArgumentException('Некорректная запись блока в резервной копии.');}}
+    return ['id'=>$row['id'],'block_id'=>$row['id'],'region'=>$row['region'],'weight'=>$row['weight'],'enabled'=>1,'show_title'=>$row['show_title'],'page_scope'=>$row['page_scope'],'page_key'=>$row['page_key'],'material_type_id'=>$row['material_type_id']];
 }

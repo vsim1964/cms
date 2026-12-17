@@ -135,6 +135,17 @@ function update_schema(PDO $pdo): void
         if($version===18){
             apply_sql_file($pdo,'019_material_type_history.sql');
             $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(19)');
+            $version=19;
+        }
+        if($version===19){
+            apply_sql_file($pdo,'020_block_placements.sql');
+            $pdo->beginTransaction();
+            try{
+                $pdo->exec("INSERT INTO cms_block_placements(id,block_id,region,weight,enabled,show_title,page_scope,page_key,material_type_id) SELECT id,id,region,weight,1,show_title,page_scope,page_key,material_type_id FROM cms_blocks");
+                $pdo->exec("UPDATE cms_blocks SET region='left',weight=10,page_scope='all',page_key='',material_type_id=NULL");
+                $pdo->exec('INSERT INTO cms_schema_migrations(version) VALUES(20)');
+                $pdo->commit();
+            }catch(Throwable $error){if($pdo->inTransaction()){$pdo->rollBack();}throw $error;}
         }
     }finally{
         $stmt=$pdo->prepare('SELECT RELEASE_LOCK(?)');

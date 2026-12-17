@@ -34,11 +34,11 @@ page_start('Регионы страниц',true);
     $matchingMenus=array_filter($menus,static fn($m)=>$m['region']===$key);
 ?>
 <section class="panel" id="region-<?= e($key) ?>">
-<div class="admin-header"><h2><?= e($def['label']) ?></h2><a href="<?= e(url('admin/block-edit.php?region='.$key.'&scope='.$scope)) ?>">Добавить блок</a></div>
+<div class="admin-header"><h2><?= e($def['label']) ?></h2><a href="<?= e(url('admin/block-placement.php?region='.$key.'&scope='.$scope)) ?>">Добавить блок</a></div>
 <p><?= e($def['description']) ?> · <code><?= e($key) ?></code></p>
 <?php if(!$matching&&!$matchingMenus): ?><p class="muted">Нет настроенных блоков и меню.</p><?php else: ?>
 <div class="table-wrap"><table><thead><tr><th>Название</th><th>Источник</th><th>Видимость</th><th>Порядок</th><th>Статус</th></tr></thead><tbody>
-<?php foreach($matching as $b): ?><tr><td><a href="<?= e(url('admin/block-edit.php?id='.$b['id'])) ?>"><?= e($b['label']) ?></a></td><td>Блок</td><td><?= e(block_scopes()[$b['page_scope']]??$b['page_scope']) ?><?= $b['page_key']!==''?' · '.e($b['page_key']):'' ?><?= $b['material_type_id']?' · тип №'.e($b['material_type_id']):'' ?></td><td><?= e($b['weight']) ?></td><td><?= $b['enabled']?'Включён':'Отключён' ?></td></tr><?php endforeach; ?>
+<?php foreach($matching as $b): ?><tr><td><a href="<?= e(url('admin/block-placement.php?id='.$b['placement_id'])) ?>"><?= e($b['label']) ?></a></td><td>Блок</td><td><?= e(block_scopes()[$b['page_scope']]??$b['page_scope']) ?><?= $b['page_key']!==''?' · '.e($b['page_key']):'' ?><?= $b['material_type_id']?' · тип №'.e($b['material_type_id']):'' ?></td><td><?= e($b['weight']) ?></td><td><?= !$b['block_enabled']?'Блок отключён':($b['enabled']?'Включено':'Отключено') ?></td></tr><?php endforeach; ?>
 <?php foreach($matchingMenus as $m): ?><tr><td><a href="<?= e(url('admin/menu-edit.php?id='.$m['id'])) ?>"><?= e($m['label']) ?></a></td><td>Меню</td><td>Все доступные страницы</td><td><?= e($m['weight']) ?></td><td><?= $m['enabled']?'Включено':'Отключено' ?></td></tr><?php endforeach; ?>
 </tbody></table></div>
 <?php endif; ?>

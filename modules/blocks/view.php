@@ -18,6 +18,8 @@ function prepare_public_regions(array $context): array
         try{
             if($block['kind']==='text'){
                 ?><div class="block-text"><?= e($block['body']) ?></div><?php
+            }elseif($block['kind']==='html'){
+                echo '<div class="block-html rich-content">'.rich_clean($block['body'],true).'</div>';
             }elseif($block['kind']==='taxonomy'){
                 $vocab=vocabulary((int)$block['vocabulary_id']);
                 if(!$vocab){ob_end_clean();continue;}
@@ -33,7 +35,9 @@ function prepare_public_regions(array $context): array
                 [$rows,$more]=view_results($config,$catalog,[],1);
                 render_view_results($config,$catalog,$rows);
                 ?><p class="block-more"><a href="<?= e(url('view.php?name='.$view['machine_name'])) ?>">Открыть представление</a></p><?php
-            }else{ob_end_clean();continue;}
+            }else{
+                render_library_block($block,$context);
+            }
             $html=ob_get_clean();
             if($html===false||trim($html)===''){continue;}
             ob_start();
@@ -45,4 +49,31 @@ function prepare_public_regions(array $context): array
         }
     }
     return $regions;
+}
+
+function render_library_block(array $block,array $context): void
+{
+    switch($block['kind']){
+        case 'site_title':
+            $state=theme_public_state();echo '<a class="block-site-title" href="'.e(url()).'">'.e($state['site_name']).'</a>';break;
+        case 'site_logo':
+            $state=theme_public_state();if($state['logo']!==''){echo '<a href="'.e(url()).'"><img class="site-logo" src="'.e(url('logo.php')).'" alt="'.e($state['site_name']).'"></a>';}break;
+        case 'search':
+            ?><form method="get" action="<?= e(base_path().'search.php') ?>" role="search" class="library-search"><input name="q" type="search" required maxlength="200" aria-label="Поиск по сайту" placeholder="Поиск по сайту…"><button type="submit">Найти</button></form><?php break;
+        case 'alphabet':
+            $type=(int)($context['catalog_type_id']??0);$letter=$context['catalog_letter']??'';
+            ?><nav class="library-alphabet" aria-label="Алфавитный указатель"><a href="<?= e(page_catalog_url('',$type)) ?>"<?= $letter===''?' aria-current="page"':'' ?>>Все</a><?php foreach(page_catalog_letters() as $l): ?><a href="<?= e(page_catalog_url($l,$type)) ?>"<?= $letter===$l?' aria-current="page"':'' ?>><?= e($l==='latin'?'A–Z':($l==='other'?'#':$l)) ?></a><?php endforeach; ?></nav><?php break;
+        case 'login':
+            echo '<a href="'.e(url('admin/')).'">Вход / управление</a>';break;
+        case 'site_map':
+            echo '<a href="'.e(url('taxonomy.php')).'">Каталог словарей</a>';break;
+        case 'views_link':
+            echo '<a href="'.e(url('views.php')).'">Представления</a>';break;
+        case 'site_footer':
+            $state=theme_public_state();echo '<span>&copy; '.e(date('Y')).' '.e($state['site_name']).'</span>';break;
+        case 'menu':
+            $menu=menu_find(material_id($block['body']));if(!$menu||!$menu['enabled']){break;}
+            ob_start();render_menu_items(menu_items((int)$menu['id']));$html=(string)ob_get_clean();
+            if($html!==''){echo '<nav class="site-menu" aria-label="'.e($menu['label']).'">'.$html.'</nav>';}break;
+    }
 }

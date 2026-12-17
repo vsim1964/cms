@@ -4,7 +4,7 @@ declare(strict_types=1);
 // Full logical snapshot, not executable SQL or an archive of PHP code.
 function backup_tables(): array
 {
-    return ['cms_schema_migrations','cms_settings','cms_users','cms_login_attempts','cms_materials','cms_content_types','cms_content_fields','cms_material_type_map','cms_field_values','cms_vocabularies','cms_terms','cms_type_vocabularies','cms_material_terms','cms_views','cms_reference_fields','cms_material_references','cms_blocks','cms_theme_settings','cms_roles','cms_role_permissions','cms_role_type_permissions','cms_user_roles','cms_user_state','cms_aliases','cms_menus','cms_menu_items','cms_rich_materials','cms_material_keys','cms_material_sidebar','cms_material_views','cms_material_type_history'];
+    return ['cms_schema_migrations','cms_settings','cms_users','cms_login_attempts','cms_materials','cms_content_types','cms_content_fields','cms_material_type_map','cms_field_values','cms_vocabularies','cms_terms','cms_type_vocabularies','cms_material_terms','cms_views','cms_reference_fields','cms_material_references','cms_blocks','cms_block_placements','cms_theme_settings','cms_roles','cms_role_permissions','cms_role_type_permissions','cms_user_roles','cms_user_state','cms_aliases','cms_menus','cms_menu_items','cms_rich_materials','cms_material_keys','cms_material_sidebar','cms_material_views','cms_material_type_history'];
 }
 function backup_limit(): int{return 32*1024*1024;}
 
@@ -136,6 +136,17 @@ function backup_read(string $filename): array
         $data['tables']['cms_schema_migrations'][]=['version'=>19,'applied_at'=>gmdate('Y-m-d H:i:s')];
         $data['schema']=19;
     }
+    if(is_array($data)&&($data['format']??null)==='cms-snapshot-v1'&&($data['schema']??null)===19&&CMS_SCHEMA_VERSION>=20&&is_array($data['tables']??null)&&!array_key_exists('cms_block_placements',$data['tables'])&&is_array($data['tables']['cms_blocks']??null)&&is_array($data['tables']['cms_schema_migrations']??null)&&in_array(19,array_map('intval',array_column($data['tables']['cms_schema_migrations'],'version')),true)){
+        $data['tables']['cms_block_placements']=[];
+        foreach($data['tables']['cms_blocks'] as &$row){
+            if(!is_array($row)){throw new InvalidArgumentException('Некорректный блок в копии.');}
+            $data['tables']['cms_block_placements'][]=block_legacy_placement($row);
+            $row=array_replace($row,['region'=>'left','weight'=>10,'page_scope'=>'all','page_key'=>'','material_type_id'=>null]);
+        }
+        unset($row);
+        $data['tables']['cms_schema_migrations'][]=['version'=>20,'applied_at'=>gmdate('Y-m-d H:i:s')];
+        $data['schema']=20;
+    }
     if(!is_array($data)||($data['format']??null)!=='cms-snapshot-v1'||($data['schema']??null)!==CMS_SCHEMA_VERSION||!is_array($data['tables']??null)||!is_array($data['files']??null)){throw new InvalidArgumentException('Неподдерживаемый формат или версия схемы.');}
     $tables=$data['tables'];
     if(count($tables)!==count(backup_tables())||array_diff(backup_tables(),array_keys($tables))){throw new InvalidArgumentException('Неполный набор таблиц.');}
@@ -160,6 +171,14 @@ function backup_read(string $filename): array
         $richRow['html']=rich_clean($richRow['html']);
     }
     unset($richRow);
+    foreach($data['tables']['cms_blocks'] as &$blockRow){
+        if(($blockRow['kind']??null)==='html'){
+            if(!is_string($blockRow['body']??null)){throw new InvalidArgumentException('Некорректный HTML-блок.');}
+            $blockRow['body']=rich_clean($blockRow['body']);
+            if(strlen($blockRow['body'])>60000){throw new InvalidArgumentException('HTML-блок превышает допустимый объём.');}
+        }
+    }
+    unset($blockRow);
     $data['tables']['cms_terms']=backup_parent_order($tables['cms_terms'],'vocabulary_id');
     $data['tables']['cms_menu_items']=backup_parent_order($tables['cms_menu_items'],'menu_id');
     return $data;
