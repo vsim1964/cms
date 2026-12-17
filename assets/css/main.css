@@ -267,3 +267,16 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:1px s
 .admin-material-catalog .managed-catalog-table tr:target{background:#f0f5fa}
 @media(max-width:1000px){.admin-material-catalog .managed-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.admin-material-catalog .managed-catalog-filters{grid-template-columns:1fr}}
+
+/* Material catalog: keep the controls on a shared baseline, even when filters expand. */
+.admin-material-catalog .managed-catalog-filters{--catalog-control-height:42px;align-items:start;padding-top:20px;row-gap:24px}
+.admin-material-catalog .catalog-filter summary{min-height:calc(var(--catalog-control-height) - 2px);line-height:20px;padding:10px 12px}
+.admin-material-catalog .catalog-size{position:relative;min-width:0}
+.admin-material-catalog .catalog-size label{position:absolute;bottom:100%;left:0;margin:0 0 4px;font-size:12px;line-height:16px}
+.admin-material-catalog .catalog-size select{height:var(--catalog-control-height);margin:0;padding:0 9px;line-height:normal}
+.admin-material-catalog .catalog-filter-actions{padding-top:0;min-height:var(--catalog-control-height);align-items:center}
+.admin-material-catalog .catalog-filter-actions button{height:var(--catalog-control-height);padding:0 18px;margin:0;line-height:20px}
+.admin-material-catalog .bulk-toolbar{align-items:center}
+.admin-material-catalog .bulk-toolbar select,.admin-material-catalog .bulk-toolbar>button{height:42px;margin:0;line-height:normal}
+.admin-material-catalog .bulk-toolbar select{padding:0 12px}
+.admin-material-catalog .bulk-toolbar>button{padding:0 18px}
