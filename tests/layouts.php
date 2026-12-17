@@ -24,3 +24,28 @@ $raw[2]['remove']='1';verify_layout(count(layout_normalize('material','blocks',$
 verify_layout(layout_render_complete('material',['material_title'=>1,'material_text'=>1]),'mandatory content rendered');
 verify_layout(!layout_render_complete('material',['material_title'=>1]),'failed renderer requires fallback');
 verify_layout(!layout_render_complete('material',['material_title'=>2,'material_text'=>1]),'duplicate mandatory renderer requires fallback');
+
+verify_layout(layout_key('material','active','type',2)==='layout_material_type_2_active','type key');
+verify_layout(layout_key('view','draft','page',42)==='layout_view_page_42_draft','view stable ID');
+verify_layout(layout_parse_key('layout_material_active')===['scope'=>'material','level'=>'scope','id'=>0,'stage'=>'active'],'legacy key');
+verify_layout(layout_parse_key('layout_view_page_42_draft')===['scope'=>'view','level'=>'page','id'=>42,'stage'=>'draft'],'individual key');
+verify_layout(layout_parse_key('layout_home_page_1_active')===null,'singleton rejects separate instance');
+verify_layout(layout_chain('material',7,2)===[['level'=>'page','id'=>7],['level'=>'type','id'=>2],['level'=>'scope','id'=>0]],'material priority');
+verify_layout(layout_chain('view',42,2)===[['level'=>'page','id'=>42],['level'=>'scope','id'=>0]],'view priority');
+verify_layout(layout_chain('home',7,2)===[['level'=>'scope','id'=>0]],'home independent');
+verify_layout(page_target_context('view',42,'renamed')['page_id']===42,'stable public view context');
+$chain=layout_chain('material',7,2);
+$base=layout_key('material','active');$typeKey=layout_key('material','active','type',2);$pageKey=layout_key('material','active','page',7);
+$draftKey=layout_key('material','draft','page',7);
+$settings=[$base=>json_encode($d),$typeKey=>json_encode($d),$draftKey=>json_encode($d)];
+verify_layout(layout_candidates('material',$chain,$settings,$library)[0]['level']==='type','draft does not override');
+$settings[$pageKey]=json_encode($d);
+verify_layout(array_column(layout_candidates('material',$chain,$settings,$library),'level')===['page','type','scope'],'published priority');
+$settings[$pageKey]='{invalid';
+verify_layout(layout_candidates('material',$chain,$settings,$library)[0]['level']==='type','corrupt override falls back');
+$settings[$pageKey]='';
+verify_layout(layout_candidates('material',$chain,$settings,$library)[0]['level']==='type','reset inherits type');
+$settings[$typeKey]='';
+verify_layout(layout_candidates('material',$chain,$settings,$library)[0]['level']==='scope','reset inherits page type');
+verify_layout(layout_reference_counts($settings)[1]===2,'individual draft protects library references');
+verify_layout(count(layout_configured_targets($settings))===1,'stored draft listed');

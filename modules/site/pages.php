@@ -67,6 +67,7 @@ function page_target_context(string $kind,int $id=0,string $name=''): array
 {
     if(!isset(page_registry()[$kind])){throw new InvalidArgumentException('Неизвестный тип страницы.');}
     $context=['scope'=>$kind];
+    if(page_registry()[$kind]['identity']!==null&&$id>0){$context['page_id']=$id;}
     if($kind==='view'){$context['key']=$name;}
     elseif(in_array($kind,['material','term','vocabulary','section'],true)){$context['key']=(string)$id;}
     return $context;

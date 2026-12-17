@@ -10,10 +10,83 @@ function layout_modes(string $scope): array
 {
     return in_array($scope,['material','vocabulary','term'],true)?['native'=>'Основное содержимое + блоки','blocks'=>'Только блоки (замена основного шаблона)']:['native'=>'Основное содержимое + блоки'];
 }
-function layout_key(string $scope,string $stage): string
+// The original keys remain valid. New keys use stable numeric object identities.
+function layout_key(string $scope,string $stage,string $level='scope',int $id=0): string
 {
     if(!isset(page_registry()[$scope])||!in_array($stage,['draft','active'],true)){throw new InvalidArgumentException('Неизвестная компоновка.');}
-    return 'layout_'.$scope.'_'.$stage;
+    if($level==='scope'&&$id===0){return 'layout_'.$scope.'_'.$stage;}
+    if($id>0&&(($level==='type'&&$scope==='material')||($level==='page'&&page_registry()[$scope]['identity']!==null))){
+        return 'layout_'.$scope.'_'.$level.'_'.$id.'_'.$stage;
+    }
+    throw new InvalidArgumentException('Неизвестный уровень компоновки.');
+}
+function layout_parse_key(string $key): ?array
+{
+    if(!preg_match('/\Alayout_([a-z]+)(?:_(type|page)_([1-9][0-9]*))?_(draft|active)\z/D',$key,$m)){return null;}
+    $level=$m[2]!==''?$m[2]:'scope';$id=$level==='scope'?0:material_id($m[3]);
+    try{if(layout_key($m[1],$m[4],$level,$id)!==$key){return null;}}catch(InvalidArgumentException $e){return null;}
+    return ['scope'=>$m[1],'level'=>$level,'id'=>$id,'stage'=>$m[4]];
+}
+function layout_target_url(string $scope,string $level='scope',int $id=0): string
+{
+    layout_key($scope,'active',$level,$id);
+    return 'admin/layout.php?scope='.$scope.($level==='scope'?'':'&level='.$level.'&id='.$id);
+}
+// Most specific first. Home has its own identity even when it displays a material.
+function layout_chain(string $scope,int $pageId=0,int $typeId=0): array
+{
+    if(!isset(page_registry()[$scope])){return [];}
+    $out=[];
+    if($pageId>0&&page_registry()[$scope]['identity']!==null){$out[]=['level'=>'page','id'=>$pageId];}
+    if($scope==='material'&&$typeId>0){$out[]=['level'=>'type','id'=>$typeId];}
+    $out[]=['level'=>'scope','id'=>0];return $out;
+}
+function layout_candidates(string $scope,array $chain,array $settings,array $library): array
+{
+    $out=[];
+    foreach($chain as $target){
+        try{
+            $key=layout_key($scope,'active',$target['level'],$target['id']);
+            $json=$settings[$key]??'';if($json===''){continue;}
+            $layout=layout_decode($json);layout_validate_active($scope,$layout,$library);
+            $out[]=$target+['layout'=>$layout];
+        }catch(Throwable $e){error_log('CMS layout fallback: '.get_class($e));}
+    }
+    return $out;
+}
+function layout_target_label(string $scope,string $level,int $id): ?string
+{
+    layout_key($scope,'active',$level,$id);
+    if($level==='scope'){return page_type_labels()[$scope];}
+    if($level==='type'){$row=content_type($id);return $row['label']??null;}
+    $row=match($scope){
+        'material'=>material_find($id,false),'section'=>content_type($id),'term'=>taxonomy_term($id),
+        'vocabulary'=>vocabulary($id),'view'=>view_find($id),default=>null,
+    };
+    return $row[$scope==='material'?'title':'label']??null;
+}
+function layout_parent_chain(string $scope,string $level,int $id): array
+{
+    if($level==='scope'){return [];}
+    $typeId=$scope==='material'&&$level==='page'?(int)(content_type_for_material($id)['id']??0):0;
+    return layout_chain($scope,0,$typeId);
+}
+function layout_level_label(string $level): string
+{
+    return match($level){'page'=>'Индивидуальная компоновка','type'=>'Компоновка типа материала',default=>'Компоновка типа страницы'};
+}
+function layout_configured_targets(array $settings): array
+{
+    $out=[];
+    foreach($settings as $key=>$value){
+        if($value===''){continue;}
+        $target=layout_parse_key((string)$key);
+        if(!$target||$target['level']==='scope'){continue;}
+        $name=layout_key($target['scope'],'active',$target['level'],$target['id']);
+        $out[$name]??=$target+['has_draft'=>false,'has_active'=>false];
+        $out[$name]['has_'.$target['stage']]=true;
+    }
+    ksort($out);return array_values($out);
 }
 function layout_decode(string $json): array
 {
@@ -76,18 +149,17 @@ function layout_render_complete(string $scope,array $rendered): bool
     foreach($required as $kind){if(($rendered[$kind]??0)!==1){return false;}}
     return true;
 }
-function layout_save(PDO $pdo,string $scope,string $stage,array $layout): void
+function layout_save(PDO $pdo,string $scope,string $stage,array $layout,string $level='scope',int $id=0): void
 {
-    theme_setting_set($pdo,layout_key($scope,$stage),json_encode($layout,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+    theme_setting_set($pdo,layout_key($scope,$stage,$level,$id),json_encode($layout,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
 }
 function layout_reference_counts(array $settings): array
 {
     $out=[];
-    foreach(page_registry() as $scope=>$def){
-        foreach(['draft','active'] as $stage){
-            try{$data=layout_decode($settings[layout_key($scope,$stage)]??'');}catch(Throwable $e){continue;}
-            foreach($data['items'] as $r){$id=$r['block_id'];$out[$id]=($out[$id]??0)+1;}
-        }
+    foreach($settings as $key=>$value){
+        if(!layout_parse_key((string)$key)||$value===''){continue;}
+        try{$data=layout_decode($value);}catch(Throwable $e){continue;}
+        foreach($data['items'] as $r){$id=$r['block_id'];$out[$id]=($out[$id]??0)+1;}
     }
     return $out;
 }
@@ -121,25 +193,31 @@ function layout_preset(string $scope,array $library): array
     }
     return ['mode'=>$mode,'items'=>$items];
 }
-function layout_resolve(array $context): ?array
+function layout_resolve_candidates(array $context): array
 {
     $scope=$context['scope']??'';
-    if(!is_string($scope)||!isset(page_registry()[$scope])){return null;}
+    if(!is_string($scope)||!isset(page_registry()[$scope])){return [];}
     try{
-        if(!materials_ready()){return null;}
-        $json=site_settings()[layout_key($scope,'active')]??'';
-        if($json===''){return null;}
-        $layout=layout_decode($json);$library=block_library_list();
-        layout_validate_active($scope,$layout,$library);
-        $byId=array_column($library,null,'id');$rows=[];
-        foreach($layout['items'] as $i=>$r){
-            $b=$byId[$r['block_id']];
-            $rows[]=array_replace($b,placement_defaults(),$r,['id'=>$b['id'],'block_enabled'=>$b['enabled'],'placement_id'=>0,'layout_position'=>$i+1]);
+        if(!materials_ready()){return [];}
+        $settings=site_settings();
+        $chain=layout_chain($scope,material_id($context['page_id']??''),material_id($context['type_id']??''));
+        $hasActive=false;
+        foreach($chain as $target){if(!empty($settings[layout_key($scope,'active',$target['level'],$target['id'])])){$hasActive=true;break;}}
+        if(!$hasActive){return [];}
+        $library=block_library_list();$byId=array_column($library,null,'id');$out=[];
+        foreach(layout_candidates($scope,$chain,$settings,$library) as $candidate){
+            $layout=$candidate['layout'];$rows=[];
+            foreach($layout['items'] as $i=>$r){
+                $b=$byId[$r['block_id']];
+                $rows[]=array_replace($b,placement_defaults(),$r,['id'=>$b['id'],'block_enabled'=>$b['enabled'],'placement_id'=>0,'layout_position'=>$i+1]);
+            }
+            usort($rows,static fn($a,$b)=>[$a['weight'],$a['layout_position']]<=>[$b['weight'],$b['layout_position']]);
+            $out[]=['mode'=>$layout['mode'],'rows'=>$rows,'level'=>$candidate['level'],'id'=>$candidate['id']];
         }
-        usort($rows,static fn($a,$b)=>[$a['weight'],$a['layout_position']]<=>[$b['weight'],$b['layout_position']]);
-        return ['mode'=>$layout['mode'],'rows'=>$rows];
-    }catch(Throwable $e){error_log('CMS layout fallback: '.get_class($e));return null;}
+        return $out;
+    }catch(Throwable $e){error_log('CMS layout fallback: '.get_class($e));return [];}
 }
+function layout_resolve(array $context): ?array{return layout_resolve_candidates($context)[0]??null;}
 function layout_replaces_content(): bool
 {
     return ($GLOBALS['cms_page_layout']['layout_mode']??'')==='blocks';

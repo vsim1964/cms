@@ -8,22 +8,22 @@ function page_start(string $title,bool $admin=false,array $context=[]): void
     $state=$themed?theme_public_state():['key'=>'','site_name'=>CMS_NAME,'logo'=>'','config'=>theme_defaults()];
     $GLOBALS['cms_render_theme']=$themed?$state['key']:'';
     if($themed&&site_maintenance_active()){http_response_code(503);header('Retry-After: 300');$themed=false;$GLOBALS['cms_render_theme']='';$state=['key'=>'','site_name'=>CMS_NAME,'logo'=>'','config'=>theme_defaults()];$regions=[];$columns='';$GLOBALS['cms_page_layout']=['regions'=>[],'state'=>$state,'themed'=>false];$navUser=null;require theme_template('page-start');echo '<section class="panel"><h1>Техническое обслуживание</h1><p>Сайт временно закрыт.</p><a href="'.e(url('admin/')).'">Управление</a></section>';page_end();exit;}
-    $layout=$themed?layout_resolve($context):null;
-    if($layout!==null){
+    $candidates=$themed?layout_resolve_candidates($context):[];
+    foreach($candidates as $layout){
         $context['layout_mode']=$layout['mode'];
         $renderedKinds=[];
         $regions=prepare_public_regions($context,$layout['rows'],$renderedKinds);
         // Never replace the native content if a mandatory renderer produced no output.
         if($layout['mode']==='blocks'&&!layout_render_complete($context['scope'],$renderedKinds)){
             error_log('CMS layout fallback: mandatory content unavailable');
-            $layout=null;
+            unset($context['layout_mode']);
+            continue;
         }
-        if($layout!==null){
+        {
             $columns=region_columns($regions);
-            $GLOBALS['cms_page_layout']=['regions'=>$regions,'state'=>$state,'themed'=>true,'context'=>$context,'layout_mode'=>$layout['mode']];
+            $GLOBALS['cms_page_layout']=['regions'=>$regions,'state'=>$state,'themed'=>true,'context'=>$context,'layout_mode'=>$layout['mode'],'layout_level'=>$layout['level'],'layout_id'=>$layout['id']];
             require CMS_ROOT.'/themes/base/templates/layout-start.php';return;
         }
-        unset($context['layout_mode']);
     }
     $regions=$themed?prepare_site_menus(prepare_public_regions($context)):[];
     $columns=region_columns($regions);
