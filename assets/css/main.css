@@ -286,3 +286,12 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:1px s
 .region-overview a{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 8px;border:1px dashed #9aadb8;border-radius:6px;background:#f3f6f8;color:#284659;overflow-wrap:anywhere;font-size:.9rem}
 .region-overview-header{grid-area:header}.region-overview-navigation{grid-area:nav}.region-overview-page_header{grid-area:top}.region-overview-left{grid-area:left}.region-overview-content{grid-area:content}.region-overview-right{grid-area:right}.region-overview-after_content{grid-area:after}.region-overview-page_bottom{grid-area:bottom}.region-overview-footer{grid-area:footer}
 @media(max-width:560px){.region-overview{grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "nav" "top" "left" "content" "after" "right" "bottom" "footer"}}
+
+/* Reusable library blocks */
+.library-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.library-search input{flex:1 1 120px;min-width:0;margin:0}
+.library-search button{margin:0;white-space:nowrap}
+.library-alphabet{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.library-alphabet a[aria-current="page"]{font-weight:700;text-decoration:underline}
+.block-html{overflow-wrap:anywhere}.block-html img{max-width:100%;height:auto}
+.block-site-title{font-weight:600}
