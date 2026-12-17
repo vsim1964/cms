@@ -20,7 +20,7 @@ $context=!empty($GLOBALS['cms_home_dispatch'])?page_target_context('home')+['mat
 $context['source']=['kind'=>'material','row'=>$row,'type'=>$type,'fields'=>$fields,'terms'=>$terms,'related'=>$related,'related_page'=>$relatedPage];
 page_start($row['title'],false,$context);
 if(($_SERVER['REQUEST_METHOD']??'GET')==='GET'){material_record_view((int)$row['id']);}
-require theme_template('material');
+if(!layout_replaces_content()){require theme_template('material');}
 render_material_actions($pageUser,$row,(int)($type['id']??0));
 echo '<script src="'.e(url('assets/js/image-viewer.js?v='.CMS_VERSION)).'" defer></script>';
 page_end();

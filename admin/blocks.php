@@ -11,7 +11,7 @@ page_start('Блоки и регионы',true);
 ?>
 <div class="admin-header"><div><p><a href="<?= e(url('admin/')) ?>">Управление</a> / Структура</p><h1>Блоки и регионы</h1></div><div class="actions"><a class="button" href="<?= e(url('admin/block-library.php')) ?>">Библиотека блоков</a> <a class="button" href="<?= e(url('admin/block-placement.php')) ?>">Разместить блок</a></div></div>
 <p>Здесь перечислены размещения блоков. Один блок может находиться в нескольких регионах. Его содержимое редактируется в библиотеке.</p>
-<p><a class="button secondary" href="<?= e(url('admin/regions.php')) ?>">Реестр регионов и типы страниц</a></p>
+<p><a class="button secondary" href="<?= e(url('admin/regions.php')) ?>">Реестр регионов и типы страниц</a> <a class="button secondary" href="<?= e(url('admin/layout.php')) ?>">Конструктор компоновок</a></p>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
 <?php foreach($regions as $region=>$label): $rows=array_filter($blocks,fn($b)=>$b['region']===$region); ?>
 <section class="panel"><div class="admin-header"><h2><?= e($label) ?></h2><a href="<?= e(url('admin/block-placement.php?region='.$region)) ?>">Добавить сюда</a></div>

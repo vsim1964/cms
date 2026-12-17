@@ -5,7 +5,7 @@ require_installation();
 try{
  require_permission('manage_blocks');if(!materials_ready()){redirect('admin/');}
  $id=material_id($_GET['id']??'');$row=block_find($id);if(!$row){not_found();}
- if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();database()->prepare('DELETE FROM cms_blocks WHERE id=?')->execute([$id]);redirect('admin/block-library.php?saved=1');}
+ if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();if(layout_block_referenced($id)){redirect('admin/block-library.php?protected=1');}database()->prepare('DELETE FROM cms_blocks WHERE id=?')->execute([$id]);redirect('admin/block-library.php?saved=1');}
 }catch(Throwable $error){unavailable($error);}
 page_start('Удаление блока',true);
 ?>

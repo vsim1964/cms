@@ -64,6 +64,7 @@ function bulk_row(string $section,array $c,int $scope,int $id,bool $lock=false):
 }
 function bulk_allowed(string $section,string $action,array $row,array $user): bool
 {
+    if($section==='blocks'&&$action==='delete'&&layout_block_referenced((int)$row['id'])){return false;}
     if($section==='types'&&$row['machine_name']==='material'){return false;}
     if($section==='users'&&($row['role']??'')!=='member'){return false;}
     if($section==='materials'){

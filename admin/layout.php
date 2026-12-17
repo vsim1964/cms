@@ -1,0 +1,77 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../core/bootstrap.php';require_installation();
+$error='';
+try{
+    require_admin();if(!materials_ready()){redirect('admin/');}
+    $types=page_type_labels();$scope=is_string($_GET['scope']??null)?$_GET['scope']:'material';
+    if(!isset($types[$scope])){$scope='material';}
+    $settings=site_settings();$library=block_library_list();$regions=layout_regions();$modes=layout_modes($scope);
+    $draft=layout_decode($settings[layout_key($scope,'draft')]??($settings[layout_key($scope,'active')]??''));
+    $active=!empty($settings[layout_key($scope,'active')]);
+    $back='admin/layout.php?scope='.$scope;
+    if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+        verify_csrf();$action=post_string('action');
+        try{
+            if($action==='disable'){theme_setting_set(database(),layout_key($scope,'active'),'');redirect($back.'&saved=1');}
+            if($action==='preset'){
+                $pdo=database();$pdo->beginTransaction();
+                try{$draft=layout_preset($scope,$library);layout_save($pdo,$scope,'draft',$draft);$pdo->commit();}
+                catch(Throwable $e){if($pdo->inTransaction()){$pdo->rollBack();}throw $e;}
+                redirect($back.'&saved=1');
+            }
+            if(!in_array($action,['save','add','publish'],true)||post_string('form_complete')!=='1'){throw new InvalidArgumentException('Форма передана не полностью.');}
+            $raw=$_POST['items']??[];if(!is_array($raw)){throw new InvalidArgumentException('Некорректные размещения.');}
+            if($action==='add'){
+                $id=material_id(post_string('add_block'));$region=post_string('add_region');$b=null;
+                foreach($library as $candidate){if((int)$candidate['id']===$id){$b=$candidate;break;}}
+                if(!$b||!isset($regions[$region])){throw new InvalidArgumentException('Выберите блок и регион.');}
+                $weight=0;foreach($raw as $r){if(is_array($r)&&($r['region']??'')===$region){$weight=max($weight,(int)($r['weight']??0));}}
+                $raw[]=['block_id'=>$id,'region'=>$region,'weight'=>min(10000,$weight+10),'enabled'=>'1','show_title'=>$b['show_title']?'1':'0'];
+            }
+            $draft=layout_normalize($scope,post_string('mode'),$raw,$library);
+            if($action==='publish'){
+                layout_validate_active($scope,$draft,$library);
+                $pdo=database();$pdo->beginTransaction();
+                try{layout_save($pdo,$scope,'draft',$draft);layout_save($pdo,$scope,'active',$draft);$pdo->commit();}
+                catch(Throwable $e){if($pdo->inTransaction()){$pdo->rollBack();}throw $e;}
+            }else{layout_save(database(),$scope,'draft',$draft);}
+            redirect($back.'&saved=1');
+        }catch(InvalidArgumentException $e){$error=$e->getMessage();}
+    }
+    $byId=array_column($library,null,'id');
+}catch(Throwable $e){unavailable($e);}
+page_start('Конструктор компоновок',true);
+?>
+<div class="admin-header"><div><p><a href="<?= e(url('admin/pages.php')) ?>">Страницы</a> / Компоновки</p><h1>Конструктор компоновок</h1></div><a href="<?= e(url('admin/block-library.php')) ?>">Библиотека блоков</a></div>
+<?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
+<?php if($error): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<section class="panel"><form method="get" class="filterbar"><label for="scope">Тип страницы</label><select id="scope" name="scope"><?php foreach($types as $k=>$label): ?><option value="<?= e($k) ?>"<?= $scope===$k?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select><button>Открыть</button></form>
+<p>Публичная версия: <strong><?= $active?'Опубликованная компоновка':'Штатный шаблон' ?></strong>. Черновик не меняет публичный сайт.</p>
+<p>При публикации новый набор размещений заменяет прежние внешние регионы, встроенные шапку, навигацию и подвал темы. В режиме основного содержимого сохраняется штатный вывод самого объекта или выборки. Старые размещения не удаляются.</p>
+<form method="post"><?= csrf_field() ?><div class="form-actions"><button class="secondary" name="action" value="preset">Создать начальную компоновку</button><?php if($active): ?><button class="secondary" name="action" value="disable">Вернуть штатный шаблон</button><?php endif; ?></div></form>
+<p class="muted">Начальная компоновка заменяет только черновик, создаёт недостающие блоки в библиотеке и не воспроизводит все специальные элементы Postmo.</p></section>
+<form method="post" id="layout-editor"><?= csrf_field() ?>
+<section class="panel"><h2><?= e($types[$scope]) ?> — черновик</h2><label for="mode">Режим содержимого</label><select id="mode" name="mode"><?php foreach($modes as $k=>$label): ?><option value="<?= e($k) ?>"<?= $draft['mode']===$k?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+<p>Переместите блок, выбрав другой регион. Порядок задаётся числом: меньшее значение выводится раньше. Отметка «Удалить» убирает только размещение из черновика.</p>
+<div class="layout-editor-grid">
+<?php foreach($regions as $code=>$region): ?>
+<section class="layout-editor-region layout-editor-<?= e($code) ?>"><h3><?= e($region['label']) ?></h3>
+<?php $found=false;$sorted=$draft['items'];uasort($sorted,static fn($a,$b)=>$a['weight']<=>$b['weight']);foreach($sorted as $i=>$r):if($r['region']!==$code){continue;}$found=true;$b=$byId[$r['block_id']]??null;$prefix='items['.$i.']'; ?>
+<div class="layout-editor-item"><strong><?= e($b['label']??('Удалённый блок №'.$r['block_id'])) ?></strong><?php if($b&&!$b['enabled']): ?><small>Блок отключён в библиотеке</small><?php endif; ?>
+<input type="hidden" name="<?= e($prefix.'[block_id]') ?>" value="<?= e($r['block_id']) ?>">
+<label>Регион<select name="<?= e($prefix.'[region]') ?>"><?php foreach($regions as $key=>$def): ?><option value="<?= e($key) ?>"<?= $key===$r['region']?' selected':'' ?>><?= e($def['label']) ?></option><?php endforeach; ?></select></label>
+<label>Порядок<input type="number" min="-10000" max="10000" required name="<?= e($prefix.'[weight]') ?>" value="<?= e($r['weight']) ?>"></label>
+<label class="checkbox-label"><input type="checkbox" name="<?= e($prefix.'[enabled]') ?>" value="1"<?= $r['enabled']?' checked':'' ?>> Включён</label>
+<label class="checkbox-label"><input type="checkbox" name="<?= e($prefix.'[show_title]') ?>" value="1"<?= $r['show_title']?' checked':'' ?>> Показывать название блока</label>
+<label class="checkbox-label"><input type="checkbox" name="<?= e($prefix.'[remove]') ?>" value="1"> Удалить размещение</label>
+<?php if($b): ?><a href="<?= e(url('admin/block-edit.php?id='.$b['id'])) ?>">Содержимое блока</a><?php endif; ?></div>
+<?php endforeach; ?>
+<?php if(!$found): ?><p class="muted">Нет блоков.</p><?php endif; ?>
+<?php if($code==='content'): ?><div class="layout-native-marker">В режиме основного содержимого здесь после блоков выводится штатное содержимое страницы.</div><?php endif; ?>
+</section><?php endforeach; ?>
+</div></section>
+<section class="panel"><h2>Добавить блок из библиотеки</h2><label for="add_block">Блок</label><select id="add_block" name="add_block"><option value="">— Выберите —</option><?php foreach($library as $b):if(!block_context_scope_compatible($b['kind'],$scope)){continue;} ?><option value="<?= e($b['id']) ?>"><?= e($b['label'].' · '.(block_kinds()[$b['kind']]??$b['kind'])) ?></option><?php endforeach; ?></select>
+<label for="add_region">Регион</label><select id="add_region" name="add_region"><?php foreach($regions as $k=>$r): ?><option value="<?= e($k) ?>"<?= $k==='content'?' selected':'' ?>><?= e($r['label']) ?></option><?php endforeach; ?></select><button name="action" value="add">Добавить в черновик</button></section>
+<input type="hidden" name="form_complete" value="1"><div class="form-actions"><button name="action" value="save">Сохранить черновик</button><button name="action" value="publish">Опубликовать компоновку</button><a href="<?= e(url('admin/pages.php')) ?>">Закрыть</a></div></form>
+<?php page_end(); ?>

@@ -7,5 +7,5 @@ try{
  $terms=taxonomy_tree(vocabulary_terms((int)$row['id']));
 }catch(Throwable $error){unavailable($error);}
 page_start($row['label'],false,page_target_context('vocabulary',(int)$row['id'])+['source'=>['kind'=>'vocabulary','row'=>$row,'terms'=>$terms]]);
-require theme_template('vocabulary');
+if(!layout_replaces_content()){require theme_template('vocabulary');}
 page_end();

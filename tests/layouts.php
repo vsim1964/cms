@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
+require __DIR__.'/../core/http.php';
+require __DIR__.'/../modules/materials/model.php';
+require __DIR__.'/../modules/site/pages.php';
+require __DIR__.'/../modules/blocks/regions.php';
+require __DIR__.'/../modules/blocks/model.php';
+require __DIR__.'/../modules/blocks/layout.php';
+function verify_layout(bool $ok,string $msg): void{if(!$ok){fwrite(STDERR,"FAIL: $msg\n");exit(1);}echo "OK: $msg\n";}
+$library=[['id'=>1,'kind'=>'material_title','label'=>'Title','enabled'=>1],['id'=>2,'kind'=>'material_text','label'=>'Body','enabled'=>1],['id'=>3,'kind'=>'search','label'=>'Search','enabled'=>1]];
+$raw=[['block_id'=>'1','region'=>'page_header','weight'=>'10','enabled'=>'1'],['block_id'=>'2','region'=>'content','weight'=>'20','enabled'=>'1'],['block_id'=>'3','region'=>'right','weight'=>'10','enabled'=>'1']];
+$d=layout_normalize('material','blocks',$raw,$library);
+layout_validate_active('material',$d,$library);
+verify_layout(layout_decode(json_encode($d))===$d,'round trip');
+verify_layout(count(layout_regions())===9,'universal regions');
+verify_layout(layout_key('material','draft')!==layout_key('material','active'),'independent draft and active keys');
+verify_layout(layout_reference_counts([layout_key('material','draft')=>json_encode($d),layout_key('material','active')=>json_encode($d)])[1]===2,'reference count');
+foreach(page_registry() as $scope=>$def){verify_layout(isset(layout_modes($scope)['native']),'native '.$scope);}
+try{layout_validate_active('material',array_replace($d,['items'=>[$d['items'][0]]]),$library);verify_layout(false,'missing required block');}catch(InvalidArgumentException $e){verify_layout(true,'missing required block rejected');}
+try{layout_normalize('search','native',$raw,$library);verify_layout(false,'wrong context');}catch(InvalidArgumentException $e){verify_layout(true,'wrong context rejected');}
+$raw[2]['remove']='1';verify_layout(count(layout_normalize('material','blocks',$raw,$library)['items'])===2,'remove placement only');

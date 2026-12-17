@@ -3,13 +3,13 @@ declare(strict_types=1);
 
 // Build region contents before the outer layout is emitted. A broken block
 // never prevents the main page from being displayed.
-function prepare_public_regions(array $context): array
+function prepare_public_regions(array $context,?array $placements=null): array
 {
     $regions=region_empty_map($context);
     if(!$context||!installed()){return $regions;}
     try{
         if(!materials_ready()){return $regions;}
-        $blocks=blocks_list(true);
+        $blocks=$placements??blocks_list(true);
     }catch(Throwable $error){error_log('CMS blocks: '.get_class($error));return $regions;}
     $catalog=null;$types=null;
     foreach($blocks as $block){
