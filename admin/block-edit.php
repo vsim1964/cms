@@ -7,7 +7,7 @@ try{
     $id=material_id($_GET['id']??'');$row=$id?block_find($id):null;if(isset($_GET['id'])&&!$row){not_found();}
     $registry=block_registry();$views=views_list();$vocabs=vocabularies();$menus=menu_list();
     $data=$row??block_definition_defaults();
-    if(!$row){$kind=$_GET['kind']??'';if(is_string($kind)&&isset($registry[$kind])){$data['kind']=$kind;$data['label']=$registry[$kind]['label'];$data['show_title']=(in_array($registry[$kind]['category'],['Системные','Расширения'],true)||block_context_kind($kind)!==null?0:1);}}
+    if(!$row){$kind=$_GET['kind']??'';if(is_string($kind)&&isset($registry[$kind])){$data['kind']=$kind;$data['label']=$registry[$kind]['label'];$data['show_title']=(in_array($registry[$kind]['category'],['Системные','Источники страниц','Расширения'],true)||block_context_kind($kind)!==null?0:1);}}
     if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
         verify_csrf();
         $raw=[];foreach(array_keys(block_definition_defaults()) as $key){$raw[$key]=post_string($key);}

@@ -40,6 +40,12 @@ try{
                 try{$published=layout_decode($activeJson);}catch(Throwable $e){throw new InvalidArgumentException('Опубликованная конфигурация повреждена. Восстановите родительскую или начальную компоновку.');}
                 layout_save(database(),$scope,'draft',$published,$level,$id);redirect($back.'&saved=1');
             }
+            if($action==='complete'){
+                $pdo=database();$pdo->beginTransaction();
+                try{$draft=page_presentation_complete($scope,$draft,$library);layout_save($pdo,$scope,'draft',$draft,$level,$id);$pdo->commit();}
+                catch(Throwable $e){if($pdo->inTransaction()){$pdo->rollBack();}throw $e;}
+                redirect($back.'&saved=1');
+            }
             if($action==='preset'){
                 $pdo=database();$pdo->beginTransaction();
                 try{$draft=layout_preset($scope,$library);layout_save($pdo,$scope,'draft',$draft,$level,$id);$pdo->commit();}
@@ -69,7 +75,7 @@ try{
 }catch(Throwable $e){unavailable($e);}
 page_start('Конструктор компоновок',true);
 ?>
-<div class="admin-header"><div><p><a href="<?= e(url('admin/pages.php')) ?>">Страницы</a> / Компоновки</p><h1>Конструктор компоновок</h1></div><a href="<?= e(url('admin/block-library.php')) ?>">Библиотека блоков</a></div>
+<div class="admin-header"><div><p><a href="<?= e(url(page_presentation_url($scope,$level,$id))) ?>">Представление страницы</a> / Компоновки</p><h1>Конструктор компоновок</h1></div><a href="<?= e(url('admin/block-library.php')) ?>">Библиотека блоков</a></div>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
 <?php if($error): ?><p class="notice error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <section class="panel"><form method="get" class="filterbar"><label for="scope">Тип страницы</label><select id="scope" name="scope"><?php foreach($types as $k=>$label): ?><option value="<?= e($k) ?>"<?= $scope===$k?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select><button>Открыть</button></form>
@@ -78,7 +84,7 @@ page_start('Конструктор компоновок',true);
 <p>Публичная версия: <strong><?= $active?'Собственная опубликованная компоновка':e($parentLabel) ?></strong>. <?= $active?'Родительские изменения размещений не применяются.':'Наследование действует до публикации собственной версии.' ?> Черновик не меняет размещения на публичном сайте. Содержимое общих блоков изменяется сразу во всех размещениях.</p>
 <?php if($orphan): ?><p class="notice error">Объект удалён. Настройки можно удалить, чтобы освободить используемые блоки.</p><form method="post"><?= csrf_field() ?><button class="danger" name="action" value="reset">Удалить оставшиеся настройки</button></form></section><?php page_end();return;endif; ?>
 <p>При публикации новый набор размещений заменяет прежние внешние регионы, встроенные шапку, навигацию и подвал темы. В режиме основного содержимого сохраняется штатный вывод самого объекта или выборки. Старые размещения не удаляются.</p>
-<form method="post"><?= csrf_field() ?><div class="form-actions"><button class="secondary" name="action" value="preset">Создать начальную компоновку</button><?php if($parent): ?><button class="secondary" name="action" value="copy_parent">Копировать родительскую в черновик</button><?php endif; ?><?php if($active): ?><button class="secondary" name="action" value="restore_draft">Восстановить черновик из опубликованной версии</button><button class="secondary" name="action" value="disable"><?= $level==='scope'?'Вернуть штатный шаблон':'Вернуть наследование (сохранить черновик)' ?></button><?php endif; ?></div></form>
+<form method="post"><?= csrf_field() ?><div class="form-actions"><button class="secondary" name="action" value="preset">Создать начальную компоновку</button><?php if(page_main_block_kind($scope)!==null&&$draft['mode']==='native'): ?><button class="secondary" name="action" value="complete">Перенести основной источник в блок</button><?php endif; ?><?php if($parent): ?><button class="secondary" name="action" value="copy_parent">Копировать родительскую в черновик</button><?php endif; ?><?php if($active): ?><button class="secondary" name="action" value="restore_draft">Восстановить черновик из опубликованной версии</button><button class="secondary" name="action" value="disable"><?= $level==='scope'?'Вернуть штатный шаблон':'Вернуть наследование (сохранить черновик)' ?></button><?php endif; ?></div></form>
 <?php if($hasDraft||$active): ?><form method="post"><?= csrf_field() ?><p class="muted">Удаление собственной настройки удаляет черновик и публикацию, не удаляя блоки. Страница вернётся к наследованию или штатному шаблону.</p><button class="danger" name="action" value="reset">Удалить собственную настройку</button></form><?php endif; ?>
 <p class="muted">Начальная компоновка заменяет только черновик, создаёт недостающие блоки в библиотеке и не воспроизводит все специальные элементы Postmo.</p></section>
 <form method="post" id="layout-editor"><?= csrf_field() ?>
@@ -103,5 +109,5 @@ page_start('Конструктор компоновок',true);
 </div></section>
 <section class="panel"><h2>Добавить блок из библиотеки</h2><label for="add_block">Блок</label><select id="add_block" name="add_block"><option value="">— Выберите —</option><?php foreach($library as $b):if(!block_context_scope_compatible($b['kind'],$scope)){continue;} ?><option value="<?= e($b['id']) ?>"><?= e($b['label'].' · '.(block_kinds()[$b['kind']]??$b['kind'])) ?></option><?php endforeach; ?></select>
 <label for="add_region">Регион</label><select id="add_region" name="add_region"><?php foreach($regions as $k=>$r): ?><option value="<?= e($k) ?>"<?= $k==='content'?' selected':'' ?>><?= e($r['label']) ?></option><?php endforeach; ?></select><button name="action" value="add">Добавить в черновик</button></section>
-<input type="hidden" name="form_complete" value="1"><div class="form-actions"><button name="action" value="save">Сохранить черновик</button><button name="action" value="publish">Опубликовать собственную компоновку</button><a href="<?= e(url('admin/pages.php')) ?>">Закрыть</a></div></form>
+<input type="hidden" name="form_complete" value="1"><div class="form-actions"><button name="action" value="save">Сохранить черновик</button><button name="action" value="publish">Опубликовать собственную компоновку</button><a href="<?= e(url(page_presentation_url($scope,$level,$id))) ?>">К представлению</a></div></form>
 <?php page_end(); ?>
