@@ -19,6 +19,7 @@ require __DIR__ . '/../modules/blocks/model.php';
 require __DIR__ . '/../modules/themes/model.php';
 require __DIR__ . '/../modules/users/model.php';
 require __DIR__ . '/../modules/users/permissions.php';
+require __DIR__ . '/../modules/site/pages.php';
 require __DIR__ . '/../modules/site/model.php';
 require __DIR__ . '/../modules/site/backup.php';
 
@@ -309,3 +310,14 @@ check(material_slug_base('admin')==='material-admin','reserved path avoided');
 check(material_slug_base('!!!')==='material','empty slug fallback');
 check(material_slug_candidate('bart',2)==='bart-2','duplicate suffix');
 check(valid_alias(material_slug_base(str_repeat('Я',255))),'bounded long slug');
+
+check(array_keys(page_type_labels())===array_keys(array_diff_key(site_target_kinds(),['external'=>true])),'one registry for navigation');
+check(array_keys(block_scopes())===array_merge(['all'],array_keys(page_registry())),'one registry for block visibility');
+check(page_system_path('section',7)==='catalog.php?type=7'&&page_system_path('catalog')==='catalog.php','catalog routes');
+check(page_system_path('search')==='search.php'&&page_system_path('search',3)===null&&!isset(page_type_labels(true)['home']),'static page identities');
+check(page_path_parts('catalog.php?letter=A&type=7&page=2')===['catalog.php?type=7','letter=A&page=2'],'catalog identity versus filters');
+check(page_path_parts('search.php?q=foo&type=2')===['search.php','q=foo&type=2'],'search parameters');
+check(page_path_parts('material.php?id=7&related_page=2')===['material.php?id=7','related_page=2'],'legacy material identity');
+check(page_catalog_profile([],array_map(fn($n)=>['machine_name'=>$n],['concept','school_of_thought','person','work']))==='postmo','profile independent of theme');
+check(page_catalog_profile(['catalog_profile'=>'general'],[])==='general','explicit profile');
+check(block_matches(array_replace(block_defaults(),['page_scope'=>'section','page_key'=>'7']),page_target_context('section',7)),'section specific block');

@@ -22,7 +22,7 @@ try{
     }else{
      $data=['label'=>trim(post_string('label')),'target_kind'=>post_string('kind'),'target_id'=>material_id(post_string('target_id')),'external_url'=>trim(post_string('external_url')),'parent_id'=>material_id(post_string('parent_id'))?:null,'weight'=>post_string('weight'),'enabled'=>(int)(post_string('enabled')==='1')];
      $kind=$data['target_kind'];
-     if(!isset(site_target_kinds()[$kind])||!valid_label($data['label'])){throw new InvalidArgumentException('Проверьте название и вид ссылки.');}
+     if(!isset(site_target_kinds()[$kind])||!valid_label($data['label'])){throw new InvalidArgumentException('Проверьте название и цель ссылки.');}
      if(!isset($options[$kind])){$data['target_id']=0;}
      if($kind!=='external'){$data['external_url']='';}
      if(site_target_path($kind,$data['target_id'],$data['external_url'])===null){throw new InvalidArgumentException('Выберите доступную страницу или корректный HTTP(S)-адрес.');}
@@ -41,7 +41,7 @@ page_start('Пункты меню',true);
 ?>
 <p><a href="<?= e(url('admin/menus.php')) ?>">Меню</a></p><h1><?= e($menu['label']) ?> — пункты</h1><?php if($error): ?><p class="notice error"><?= e($error) ?></p><?php endif; ?><?php if(isset($_GET['saved'])): ?><p class="notice">Изменения сохранены.</p><?php endif; ?>
 <section class="panel"><h2><?= $id?'Редактировать пункт':'Добавить пункт' ?></h2><form method="post" data-target-form><?= csrf_field() ?>
-<label>Название<input name="label" required maxlength="160" value="<?= e($data['label']) ?>"></label><label>Вид ссылки<select name="kind" data-target-kind><?php foreach(site_target_kinds() as $k=>$label): ?><option value="<?= e($k) ?>" <?= $data['target_kind']===$k?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
+<label>Название<input name="label" required maxlength="160" value="<?= e($data['label']) ?>"></label><label>Цель ссылки<select name="kind" data-target-kind><?php foreach(site_target_kinds() as $k=>$label): ?><option value="<?= e($k) ?>" <?= $data['target_kind']===$k?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
 <?php render_target_select($options,(int)$data['target_id'],$data['target_kind']); ?>
 <label data-external>Внешний адрес<input name="external_url" value="<?= e($data['external_url']) ?>" placeholder="https://example.org"></label>
 <label>Родительский пункт<select name="parent_id"><option value="0">Верхний уровень</option><?php foreach($items as $item): if(!menu_valid_parent($items,$id,(int)$item['id'])){continue;} ?><option value="<?= e($item['id']) ?>" <?= (int)$data['parent_id']===(int)$item['id']?'selected':'' ?>><?= e($item['label'].' (№'.$item['id'].')') ?></option><?php endforeach; ?></select></label>

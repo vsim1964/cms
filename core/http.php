@@ -14,7 +14,7 @@ function base_path(): string
 
 function url(string $path = ''): string
 {
-    if(function_exists('public_path')&&preg_match('/\A(?:material|term|vocabulary|view)\.php\?/', $path)){$path=public_path($path);}
+    if(function_exists('page_is_system_path')&&function_exists('public_path')&&page_is_system_path($path)){$path=public_path($path);}
     return base_path() . ltrim($path, '/');
 }
 

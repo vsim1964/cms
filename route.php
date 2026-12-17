@@ -16,9 +16,11 @@ try{
     $path=site_target_path($alias['target_kind'],(int)$alias['target_id']);
     if($path===null){not_found();}
     $parts=explode('?',$path,2);
-    if(!in_array($parts[0],['material.php','term.php','vocabulary.php','view.php'],true)){not_found();}
+    $def=page_registry()[$alias['target_kind']]??null;
+    if(!$def||!$def['alias']||$parts[0]!==$def['script']){not_found();}
     parse_str($parts[1]??'',$identity);
     unset($_GET['path'],$_GET['id'],$_GET['name']);
+    if(in_array($alias['target_kind'],['catalog','section'],true)){unset($_GET['type']);}
     $_GET=$identity+$_GET;
 }catch(Throwable $e){unavailable($e);}
 require __DIR__.'/'.$parts[0];

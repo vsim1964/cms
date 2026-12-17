@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-const CMS_VERSION = '3.1.4';
+const CMS_VERSION = '3.2.0';
 const CMS_NAME = 'Арзамас';
-const CMS_DISPLAY_VERSION = '3.1.4';
+const CMS_DISPLAY_VERSION = '3.2.0';
 const CMS_SCHEMA_VERSION = 19;
 const CMS_ROOT = __DIR__ . '/..';
 const CMS_CONFIG = CMS_ROOT . '/config/local.php';
@@ -37,6 +37,7 @@ require_once CMS_ROOT . '/modules/blocks/view.php';
 require_once CMS_ROOT . '/modules/themes/model.php';
 require_once CMS_ROOT . '/modules/users/model.php';
 require_once CMS_ROOT . '/modules/users/permissions.php';
+require_once CMS_ROOT . '/modules/site/pages.php';
 require_once CMS_ROOT . '/modules/site/model.php';
 require_once CMS_ROOT . '/modules/site/view.php';
 require_once CMS_ROOT . '/modules/site/backup.php';

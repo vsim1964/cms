@@ -13,52 +13,15 @@ function postmo_default_intro(): string
 Автор умер! Да здравствует соавтор!
 TEXT;
 }
-function postmo_letters(): array
-{
-    return array_merge(preg_split('//u','АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',-1,PREG_SPLIT_NO_EMPTY),['latin','other']);
-}
-function postmo_sections(): array
-{
-    return ['concept'=>'Понятия','school_of_thought'=>'Направления','person'=>'Персоналии','work'=>'Произведения','problem_article'=>'Проблемные статьи','interpretation'=>'Интерпретации','author_article'=>'Статьи Владимира Симиненко'];
-}
-function postmo_encyclopedia_types(): array
-{
-    return ['concept','school_of_thought','person','work'];
-}
-function postmo_catalog_filters(): array
-{
-    $letter=is_string($_GET['letter']??null)?$_GET['letter']:'';
-    if(!in_array($letter,postmo_letters(),true)){$letter='';}
-    $type=material_id($_GET['type']??'');
-    if($type){$row=content_type($type);if(!$row||!isset(postmo_sections()[$row['machine_name']])){$type=0;}}
-    return [$letter,$type];
-}
-function postmo_catalog_url(string $letter='',int $type=0,int $page=1): string
-{
-    $params=['catalog'=>1];
-    if($letter!==''){$params['letter']=$letter;}
-    if($type){$params['type']=$type;}
-    if($page>1){$params['page']=$page;}
-    return url('?'.http_build_query($params));
-}
-function postmo_catalog_rows(string $letter,int $type,int $page): array
-{
-    $conditions=["m.status='published'"];$args=[];
-    if($type){$conditions[]='mt.type_id=?';$args[]=$type;}
-    else{$names=postmo_encyclopedia_types();$conditions[]='ct.machine_name IN ('.implode(',',array_fill(0,count($names),'?')).')';$args=array_merge($args,$names);}
-    $initial='UPPER(LEFT(LTRIM(m.title),1))';
-    if($letter==='latin'){$conditions[]="$initial REGEXP '^[A-Z]$'";}
-    elseif($letter==='other'){$conditions[]="$initial NOT REGEXP '^[А-ЯЁA-Z]$'";}
-    elseif($letter!==''){$conditions[]="BINARY $initial=BINARY ?";$args[]=$letter;}
-    $offset=(max(1,min(100000,$page))-1)*100;
-    $q=database()->prepare('SELECT m.id,m.title,ct.label AS type_label FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types ct ON ct.id=mt.type_id WHERE '.implode(' AND ',$conditions).' ORDER BY m.title,m.id LIMIT 101 OFFSET '.$offset);
-    $q->execute($args);return $q->fetchAll();
-}
+function postmo_letters(): array{return page_catalog_letters();}
+function postmo_sections(): array{return page_catalog_sections();}
+function postmo_encyclopedia_types(): array{return page_catalog_default_types(site_settings(),content_types());}
+function postmo_catalog_url(string $letter='',int $type=0,int $page=1): string{return page_catalog_url($letter,$type,$page);}
 function postmo_featured_article(int $type,bool $popular): ?array
 {
     $where=["m.status='published'"];$args=[];
     if($type){$where[]='mt.type_id=?';$args[]=$type;}
-    else{$names=postmo_encyclopedia_types();$where[]='ct.machine_name IN ('.implode(',',array_fill(0,count($names),'?')).')';$args=$names;}
+    else{$names=postmo_encyclopedia_types();if($names){$where[]='ct.machine_name IN ('.implode(',',array_fill(0,count($names),'?')).')';$args=$names;}}
     if($popular){$where[]='COALESCE(v.view_count,0)>0';}
     $order=$popular?'v.view_count DESC,m.created_at DESC,m.id DESC':'m.created_at DESC,m.id DESC';
     $q=database()->prepare('SELECT m.id,m.title,m.image_name FROM cms_materials m JOIN cms_material_type_map mt ON mt.material_id=m.id JOIN cms_content_types ct ON ct.id=mt.type_id LEFT JOIN cms_material_views v ON v.material_id=m.id WHERE '.implode(' AND ',$where).' ORDER BY '.$order.' LIMIT 1');

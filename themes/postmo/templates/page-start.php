@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../helpers.php';
-$isCatalog=($context['scope']??'')==='home'&&!empty($context['home_listing']);
+$isCatalog=!empty($context['catalog_listing']);
 $letter='';$typeFilter=0;$navTypes=[];
 $isMaterial=($context['scope']??'')==='material'||!empty($context['material_page']);
 // On an article, reuse its existing information column instead of introducing a third column.
@@ -9,7 +9,7 @@ if($isMaterial){$regions['material_search']=postmo_search_block();}
 else{$regions['right']=$regions['right']??'';}
 try{
     $navTypes=content_types();
-    if($isCatalog){[$letter,$typeFilter]=postmo_catalog_filters();$regions['right']=postmo_home_sidebar(site_settings(),$typeFilter).($regions['right']??'');}
+    if($isCatalog){$letter=$context['catalog_letter']??'';$typeFilter=(int)($context['catalog_type_id']??0);$regions['right']=postmo_home_sidebar(site_settings(),$typeFilter).($regions['right']??'');}
 }catch(Throwable $error){error_log('Postmo layout: '.get_class($error));}
 $glossary=postmo_glossary_block();
 if(!$isMaterial){$regions['right']=postmo_search_block().($regions['right']??'').$glossary;}

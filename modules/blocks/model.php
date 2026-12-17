@@ -13,7 +13,7 @@ function block_kinds(): array
 
 function block_scopes(): array
 {
-    return ['all'=>'Все публичные страницы','home'=>'Главная','search'=>'Поиск','material'=>'Страницы материалов','taxonomy'=>'Каталог рубрик','vocabulary'=>'Страницы словарей','term'=>'Страницы терминов','views'=>'Каталог представлений','view'=>'Страницы представлений'];
+    return ['all'=>'Все публичные страницы']+page_type_labels();
 }
 
 function block_defaults(): array
@@ -80,11 +80,11 @@ function block_normalize(array $raw,array $views,array $vocabs,array $types): ar
     if($data['page_key']!==''){
         if($data['page_scope']==='view'){
             if(!valid_machine_name($data['page_key'])){throw new InvalidArgumentException('Укажите системное имя представления.');}
-        }elseif(in_array($data['page_scope'],['material','term','vocabulary'],true)){
+        }elseif(in_array($data['page_scope'],['material','term','vocabulary','section'],true)){
             $id=material_id($data['page_key']);
             if(!$id){throw new InvalidArgumentException('Укажите положительный ID страницы.');}
             $data['page_key']=(string)$id;
-        }else{throw new InvalidArgumentException('Идентификатор страницы допустим только для материала, термина, словаря или представления.');}
+        }else{throw new InvalidArgumentException('Идентификатор страницы допустим только для материала, термина, словаря, представления или раздела.');}
     }
     return $data;
 }

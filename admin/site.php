@@ -29,7 +29,7 @@ try{
     }catch(Throwable $e){if($pdo->inTransaction()){$pdo->rollBack();}throw $e;}
    }elseif($action==='alias'){
     $slug=trim(post_string('slug'));$kind=post_string('kind');$id=material_id(post_string('target_id'));
-    if(!valid_alias($slug)||!isset($options[$kind])||site_target_path($kind,$id)===null){throw new InvalidArgumentException('Введите допустимый адрес и выберите доступную страницу.');}
+    if(!valid_alias($slug)||!isset(page_type_labels(true)[$kind])||site_target_path($kind,$id)===null){throw new InvalidArgumentException('Введите допустимый адрес и выберите доступную страницу.');}
     $aliasId=material_id(post_string('alias_id'));
     if($aliasId){database()->prepare('UPDATE cms_aliases SET slug=?,target_kind=?,target_id=? WHERE id=?')->execute([$slug,$kind,$id,$aliasId]);}
     else{database()->prepare('INSERT INTO cms_aliases(slug,target_kind,target_id) VALUES(?,?,?)')->execute([$slug,$kind,$id]);}
@@ -43,10 +43,15 @@ try{
  $aliases=database()->query('SELECT * FROM cms_aliases ORDER BY slug')->fetchAll();
  $editId=material_id($_GET['alias']??'');$edit=null;
  foreach($aliases as $a){if((int)$a['id']===$editId){$edit=$a;break;}}
+ $prefillKind=is_string($_GET['kind']??null)?$_GET['kind']:'material';
+ if(!isset(page_type_labels(true)[$prefillKind])){$prefillKind='material';}
+ $prefillId=material_id($_GET['target_id']??'');
+ if(!$edit&&site_target_path($prefillKind,$prefillId)!==null){foreach($aliases as $a){if($a['target_kind']===$prefillKind&&(int)$a['target_id']===$prefillId){$edit=$a;break;}}}
+ $formKind=$edit['target_kind']??$prefillKind;$formId=(int)($edit['target_id']??$prefillId);
 }catch(Throwable $e){unavailable($e);}
 page_start('Настройки сайта',true);
 ?>
-<div class="admin-header"><h1>Настройки сайта</h1><a class="button" href="<?= e(url('admin/menus.php')) ?>">Меню</a></div>
+<div class="admin-header"><h1>Настройки сайта</h1><div class="actions"><a href="<?= e(url('admin/pages.php')) ?>">Страницы</a> <a class="button" href="<?= e(url('admin/menus.php')) ?>">Меню</a></div></div>
 <?php if(isset($_GET['saved'])): ?><p class="notice">Настройки сохранены.</p><?php endif; ?><?php if($error): ?><p class="notice error"><?= e($error) ?></p><?php endif; ?>
 <section class="panel"><h2>Главная страница</h2><form method="post" data-target-form><?= csrf_field() ?><input type="hidden" name="action" value="home">
 <label>Источник<select name="kind" data-target-kind><?php foreach(['default'=>'Список последних материалов','material'=>'Материал','view'=>'Представление'] as $k=>$label): ?><option value="<?= e($k) ?>" <?= ($settings['home_kind']??'default')===$k?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
@@ -62,10 +67,10 @@ page_start('Настройки сайта',true);
 <label class="checkbox-label"><input type="checkbox" name="png" value="1" <?= $imageOptions['png']?'checked':'' ?>> Оптимизировать PNG без потерь</label>
 <p class="muted">PNG сохраняет разрешение и прозрачность. GIF и анимированный WebP сохраняются без перекодирования. Встроенные SVG проходят отдельную проверку. Лимиты: исходник 5 МБ, встроенное изображение 1 МБ и 3000 пикселей, весь HTML 4 МБ. При загрузке можно отказаться от оптимизации отдельного изображения. Старые файлы не изменяются.</p>
 <button>Сохранить настройки изображений</button></form></section>
-<section class="panel"><h2>Адреса страниц</h2><p>Адреса материалов создаются автоматически из заголовков латиницей. Здесь можно изменить адрес вручную, например на bart. Старые числовые адреса продолжают работать. Для коротких адресов требуется Apache mod_rewrite.</p>
+<section class="panel" id="page-addresses"><h2>Адреса страниц</h2><p>Адреса материалов создаются автоматически из заголовков латиницей. Здесь можно изменить адрес вручную, например на bart. Старые числовые адреса продолжают работать. Для коротких адресов требуется Apache mod_rewrite.</p>
 <form method="post" data-target-form><?= csrf_field() ?><input type="hidden" name="action" value="alias"><input type="hidden" name="alias_id" value="<?= e($edit['id']??0) ?>">
 <label>Адрес (без начального /)<input name="slug" maxlength="160" required value="<?= e($edit['slug']??'') ?>" placeholder="books"></label>
-<label>Вид страницы<select name="kind" data-target-kind><?php foreach(['material','term','vocabulary','view'] as $k): ?><option value="<?= e($k) ?>" <?= ($edit['target_kind']??'material')===$k?'selected':'' ?>><?= e(site_target_kinds()[$k]) ?></option><?php endforeach; ?></select></label>
-<?php render_target_select($options,(int)($edit['target_id']??0),$edit['target_kind']??'material'); ?><button><?= $edit?'Изменить адрес':'Добавить адрес' ?></button><?php if($edit): ?> <a href="<?= e(url('admin/site.php')) ?>">Отмена</a><?php endif; ?></form>
-<?php $bulkForm=bulk_toolbar('aliases',0); ?><div class="table-wrap"><table><thead><tr><?php bulk_header($bulkForm); ?><th>Адрес</th><th>Страница</th><th>Действия</th></tr></thead><tbody><?php foreach($aliases as $a): $path=site_target_path($a['target_kind'],(int)$a['target_id']); ?><tr><?php bulk_checkbox($bulkForm,(int)$a['id'],$a['slug'],true); ?><td><?= e($a['slug']) ?></td><td><?= e($path??'Недоступна') ?></td><td class="actions"><?php if($path!==null): ?><a href="<?= e(url($a['slug'])) ?>">Открыть</a><?php endif; ?><a href="<?= e(url('admin/site.php?alias='.$a['id'])) ?>">Изменить</a><form class="inline" method="post"><?= csrf_field() ?><input type="hidden" name="action" value="delete_alias"><input type="hidden" name="alias_id" value="<?= e($a['id']) ?>"><button class="danger">Удалить</button></form></td></tr><?php endforeach; ?></tbody></table></div></section>
+<label>Тип страницы<select name="kind" data-target-kind><?php foreach(page_type_labels(true) as $k=>$label): ?><option value="<?= e($k) ?>" <?= $formKind===$k?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
+<?php render_target_select($options,$formId,$formKind); ?><button><?= $edit?'Изменить адрес':'Добавить адрес' ?></button><?php if($edit): ?> <a href="<?= e(url('admin/site.php')) ?>">Отмена</a><?php endif; ?></form>
+<?php $bulkForm=bulk_toolbar('aliases',0); ?><div class="table-wrap"><table><thead><tr><?php bulk_header($bulkForm); ?><th>Публичный адрес</th><th>Тип страницы</th><th>Системный адрес</th><th>Действия</th></tr></thead><tbody><?php foreach($aliases as $a): $path=site_target_path($a['target_kind'],(int)$a['target_id']); ?><tr><?php bulk_checkbox($bulkForm,(int)$a['id'],$a['slug'],true); ?><td><?= e($a['slug']) ?></td><td><?= e(page_type_labels()[$a['target_kind']]??$a['target_kind']) ?></td><td><?= e($path??'Недоступна') ?></td><td class="actions"><?php if($path!==null): ?><a href="<?= e(url($a['slug'])) ?>">Открыть</a><?php endif; ?><a href="<?= e(url('admin/site.php?alias='.$a['id'])) ?>">Изменить</a><form class="inline" method="post"><?= csrf_field() ?><input type="hidden" name="action" value="delete_alias"><input type="hidden" name="alias_id" value="<?= e($a['id']) ?>"><button class="danger">Удалить</button></form></td></tr><?php endforeach; ?></tbody></table></div></section>
 <script src="<?= e(url('assets/js/site.js')) ?>" defer></script><?php page_end(); ?>
